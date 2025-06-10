@@ -1,233 +1,324 @@
-
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:ems/core/app_colors.dart';
 
-/// Custom text field widget used throughout the login screen
-class LoginTextField extends StatelessWidget {
-  final TextEditingController controller;
-  final String hintText;
-  final bool obscureText;
-  final TextInputType keyboardType;
-
-  const LoginTextField({
-    Key? key,
-    required this.controller,
-    required this.hintText,
-    this.obscureText = false,
-    this.keyboardType = TextInputType.text,
-  }) : super(key: key);
-
-  @override
-  Widget build(BuildContext context) {
-    return TextField(
-      controller: controller,
-      obscureText: obscureText,
-      keyboardType: keyboardType,
-      decoration: InputDecoration(
-        hintText: hintText,
-        hintStyle: TextStyle(color: Colors.grey.shade400),
-        filled: true,
-        fillColor: Colors.grey.shade100,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(4),
-          borderSide: BorderSide.none,
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(4),
-          borderSide: BorderSide(color: Colors.grey.shade200),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(4),
-          borderSide: const BorderSide(color: Color(0xFF4169E1)),
-        ),
+/// A collection of reusable widgets for the login screen implementation.
+class LoginWidgets {
+  /// Builds a styled text form field for login forms
+  static Widget buildTextFormField({
+    required TextEditingController controller,
+    required FocusNode focusNode,
+    required String hintText,
+    required IconData prefixIcon,
+    required String? Function(String?) validator,
+    bool obscureText = false,
+    bool toggleObscureText = false,
+    Function()? onToggleObscureText,
+    TextInputType keyboardType = TextInputType.text,
+    TextInputAction textInputAction = TextInputAction.next,
+    Function(String)? onFieldSubmitted,
+  }) {
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: Colors.grey.shade300),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.03),
+            blurRadius: 4,
+            offset: const Offset(0, 2),
+          ),
+        ],
       ),
-      style: const TextStyle(
-        fontSize: 14,
+      child: TextFormField(
+        controller: controller,
+        focusNode: focusNode,
+        keyboardType: keyboardType,
+        textInputAction: textInputAction,
+        obscureText: obscureText,
+        autocorrect: false,
+        enableSuggestions: !obscureText,
+        onFieldSubmitted: onFieldSubmitted,
+        validator: validator,
+        decoration: InputDecoration(
+          hintText: hintText,
+          hintStyle: TextStyle(color: Colors.grey.shade400),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+          border: InputBorder.none,
+          errorStyle: TextStyle(
+            color: Colors.red.shade700,
+            fontSize: 12,
+            height: 0.8,
+          ),
+          prefixIcon: Icon(
+            prefixIcon,
+            color: Colors.grey.shade500,
+            size: 20,
+          ),
+          suffixIcon: toggleObscureText
+              ? IconButton(
+                  icon: Icon(
+                    obscureText ? Icons.visibility_off : Icons.visibility,
+                    color: Colors.grey.shade400,
+                    semanticLabel: obscureText ? 'Show password' : 'Hide password',
+                  ),
+                  onPressed: onToggleObscureText,
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(),
+                  splashRadius: 20,
+                )
+              : null,
+          suffixIconConstraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+        ),
       ),
     );
   }
-}
 
-/// Custom button widget used for the sign in action
-class LoginButton extends StatelessWidget {
-  final String text;
-  final VoidCallback onPressed;
-
-  const LoginButton({
-    Key? key,
-    required this.text,
-    required this.onPressed,
-  }) : super(key: key);
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
+  /// Builds an error message display
+  static Widget buildErrorMessage(String message) {
+    return Container(
       width: double.infinity,
-      height: 48,
-      child: ElevatedButton(
-        onPressed: onPressed,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: const Color(0xFF4169E1),
-          foregroundColor: Colors.white,
-          elevation: 0,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(4),
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: Colors.red.shade50,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: Colors.red.shade200),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Icon(Icons.error_outline, size: 20, color: Colors.red.shade700),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              message,
+              style: TextStyle(
+                fontSize: 14,
+                color: Colors.red.shade700,
+              ),
+            ),
           ),
-        ),
-        child: Text(
-          text,
-          style: const TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w500,
-          ),
-        ),
+        ],
       ),
     );
   }
-}
 
-/// Custom logo widget for Extratech Oval
-class ExtraTechLogo extends StatelessWidget {
-  final double height;
-
-  const ExtraTechLogo({
-    Key? key,
-    this.height = 80,
-  }) : super(key: key);
-
-  @override
-  Widget build(BuildContext context) {
+  /// Builds the remember me checkbox and forgot password row
+  static Widget buildRememberMeAndForgotPassword({
+    required bool rememberMe,
+    required Function(bool?) onRememberMeChanged,
+    required Function() onForgotPasswordPressed,
+    required bool isSmallScreen,
+  }) {
     return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        SizedBox(
-          height: height,
-          child: Stack(
-            alignment: Alignment.centerLeft,
+        // Remember me checkbox with improved accessibility
+        MergeSemantics(
+          child: Row(
             children: [
-              // Logo swoosh elements
-              Positioned(
-                left: 0,
-                child: CustomPaint(
-                  size: Size(height * 2, height),
-                  painter: LogoPainter(),
+              Transform.scale(
+                scale: isSmallScreen ? 0.9 : 1.0,
+                child: SizedBox(
+                  width: 24,
+                  height: 24,
+                  child: Checkbox(
+                    value: rememberMe,
+                    onChanged: (value) {
+                      HapticFeedback.selectionClick();
+                      onRememberMeChanged(value);
+                    },
+                    activeColor: AppColors.primaryBlue,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                  ),
                 ),
               ),
-              
-              // Text elements
-              Positioned(
-                left: height * 1.1,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Row(
-                      children: [
-                        Text(
-                          'EXTRATECH',
-                          style: TextStyle(
-                            color: const Color(0xFF1E62D0),
-                            fontSize: height * 0.25,
-                            fontWeight: FontWeight.bold,
-                            letterSpacing: 0.5,
-                          ),
-                        ),
-                        const SizedBox(width: 5),
-                        Text(
-                          'OVAL',
-                          style: TextStyle(
-                            color: const Color(0xFFE91E63),
-                            fontSize: height * 0.25,
-                            fontWeight: FontWeight.bold,
-                            letterSpacing: 0.5,
-                          ),
-                        ),
-                      ],
-                    ),
-                    Text(
-                      'Connecting Nepal with Sports',
-                      style: TextStyle(
-                        color: const Color(0xFF1E62D0),
-                        fontSize: height * 0.12,
-                        fontStyle: FontStyle.italic,
-                        letterSpacing: 0.5,
-                      ),
-                    ),
-                  ],
+              const SizedBox(width: 8),
+              GestureDetector(
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  onRememberMeChanged(!rememberMe);
+                },
+                child: Text(
+                  'Remember me',
+                  style: TextStyle(
+                    color: Colors.black,
+                    fontSize: isSmallScreen ? 12 : 14,
+                  ),
                 ),
               ),
             ],
           ),
         ),
+        
+        // Forgot password link
+        TextButton(
+          onPressed: () {
+            HapticFeedback.selectionClick();
+            onForgotPasswordPressed();
+          },
+          style: TextButton.styleFrom(
+            padding: EdgeInsets.zero,
+            minimumSize: Size.zero,
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          ),
+          child: Text(
+            'Forgot password',
+            style: TextStyle(
+              color: Colors.black,
+              fontSize: isSmallScreen ? 12 : 14,
+              decoration: TextDecoration.underline,
+            ),
+          ),
+        ),
       ],
     );
   }
-}
 
-/// Custom painter for drawing the logo swoosh
-class LogoPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final pinkPaint = Paint()
-      ..color = const Color(0xFFE91E63)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = size.height * 0.03;
-
-    final bluePaint = Paint()
-      ..color = const Color(0xFF1E62D0)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = size.height * 0.03;
-
-    // Drawing the top curved line (pink)
-    final path1 = Path();
-    path1.moveTo(0, size.height * 0.2);
-    path1.quadraticBezierTo(
-      size.width * 0.6, 
-      size.height * -0.1, 
-      size.width, 
-      size.height * 0.15
+  /// Builds the login button
+  static Widget buildLoginButton({
+    required Function() onPressed,
+    required bool isLoading,
+  }) {
+    return SizedBox(
+      width: double.infinity,
+      height: 50,
+      child: ElevatedButton(
+        onPressed: isLoading ? null : onPressed,
+        style: ElevatedButton.styleFrom(
+          backgroundColor: AppColors.primaryBlue,
+          foregroundColor: Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(8),
+          ),
+          elevation: 0,
+          disabledBackgroundColor: AppColors.primaryBlue.withOpacity(0.5),
+        ),
+        child: const Text(
+          'Login',
+          style: TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
     );
-    canvas.drawPath(path1, pinkPaint);
-
-    // Drawing the middle line (gradient from pink to blue)
-    final path2 = Path();
-    path2.moveTo(size.width * 0.05, size.height * 0.4);
-    path2.quadraticBezierTo(
-      size.width * 0.6, 
-      size.height * 0.2, 
-      size.width * 0.95, 
-      size.height * 0.45
-    );
-    // For simplicity, we'll use blue for this line
-    canvas.drawPath(path2, bluePaint);
-
-    // Drawing the bottom curved line (blue)
-    final path3 = Path();
-    path3.moveTo(size.width * 0.1, size.height * 0.65);
-    path3.quadraticBezierTo(
-      size.width * 0.6, 
-      size.height * 0.5, 
-      size.width * 0.9, 
-      size.height * 0.7
-    );
-    canvas.drawPath(path3, bluePaint);
-
-    // Drawing vertical lines
-    final smallLinePaint = Paint()
-      ..color = const Color(0xFF333333)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1;
-
-    for (var i = 0; i < 5; i++) {
-      final x = size.width * (0.2 + i * 0.15);
-      canvas.drawLine(
-        Offset(x, size.height * 0.47),
-        Offset(x, size.height * 0.65),
-        smallLinePaint,
-      );
-    }
   }
 
-  @override
-  bool shouldRepaint(CustomPainter oldDelegate) => false;
+  /// Builds the divider with "or Login with" text
+  static Widget buildOrLoginWithDivider() {
+    return Row(
+      children: [
+        Expanded(child: Divider(color: Colors.grey.shade400, thickness: 1)),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Text(
+            'or Login with',
+            style: TextStyle(
+              color: Colors.grey.shade600,
+              fontSize: 14,
+            ),
+          ),
+        ),
+        Expanded(child: Divider(color: Colors.grey.shade400, thickness: 1)),
+      ],
+    );
+  }
+
+  /// Builds the Google login button
+  static Widget buildGoogleLoginButton({
+    required Function() onPressed,
+    required bool isLoading,
+  }) {
+    return Semantics(
+      button: true,
+      label: 'Sign in with Google',
+      child: InkWell(
+        onTap: isLoading ? null : onPressed,
+        borderRadius: BorderRadius.circular(25),
+        child: Container(
+          width: 50,
+          height: 50,
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(25),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.05),
+                blurRadius: 8,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
+          child: Center(
+            child: Image.asset(
+              'assets/google_icon.png',
+              width: 24,
+              height: 24,
+              semanticLabel: 'Google logo',
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Builds the register now text row
+  static Widget buildRegisterNowText({
+    required Function() onRegisterPressed,
+    required bool isSmallScreen,
+  }) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Text(
+          "Don't have an account? ",
+          style: TextStyle(
+            color: Colors.black,
+            fontSize: isSmallScreen ? 12 : 14,
+          ),
+        ),
+        GestureDetector(
+          onTap: () {
+            HapticFeedback.selectionClick();
+            onRegisterPressed();
+          },
+          child: Padding(
+            padding: const EdgeInsets.all(4.0), // Increased tap target
+            child: Text(
+              "Register now!",
+              style: TextStyle(
+                color: AppColors.accentPink,
+                fontSize: isSmallScreen ? 12 : 14,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// Builds a loading overlay
+  static Widget buildLoadingOverlay() {
+    return Positioned.fill(
+      child: Container(
+        color: Colors.black.withOpacity(0.3),
+        child: Center(
+          child: Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: const CircularProgressIndicator(),
+          ),
+        ),
+      ),
+    );
+  }
 }
