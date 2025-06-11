@@ -15,17 +15,38 @@ class SecureStorageService {
   }
 
   static Future<String?> getUserEmail() async {
-    final email = await _storage.read(key: _emailKey);
-    debugPrint('Retrieved user email: $email');
-    return email;
+    try {
+      final email = await _storage.read(key: _emailKey);
+      debugPrint('Retrieved email from storage: $email');
+      return email;
+    } catch (e) {
+      debugPrint('Error retrieving email: $e');
+      return null;
+    }
   }
   
   static Future<void> saveUserPassword(String password) async {
     await _storage.write(key: _passwordKey, value: password);
+    debugPrint('User password saved (value not shown for security)');
   }
 
   static Future<String?> getUserPassword() async {
-    return await _storage.read(key: _passwordKey);
+    try {
+      return await _storage.read(key: _passwordKey);
+    } catch (e) {
+      debugPrint('Error retrieving password: $e');
+      return null;
+    }
+  }
+  
+  // New method to remove just the password
+  static Future<void> removeUserPassword() async {
+    try {
+      await _storage.delete(key: _passwordKey);
+      debugPrint('User password removed from secure storage');
+    } catch (e) {
+      debugPrint('Error removing password: $e');
+    }
   }
 
   static Future<void> saveUserCredentials(String email, String password) async {
@@ -41,9 +62,14 @@ class SecureStorageService {
   }
 
   static Future<String?> getUserId() async {
-    final userId = await _storage.read(key: _userIdKey);
-    debugPrint('Retrieved user ID from storage: $userId');
-    return userId;
+    try {
+      final userId = await _storage.read(key: _userIdKey);
+      debugPrint('Retrieved user ID from storage: $userId');
+      return userId;
+    } catch (e) {
+      debugPrint('Error retrieving user ID: $e');
+      return null;
+    }
   }
 
   // Token handling
@@ -53,14 +79,40 @@ class SecureStorageService {
   }
 
   static Future<String?> getToken() async {
-    final token = await _storage.read(key: _tokenKey);
-    debugPrint('Auth token retrieved: ${token != null ? 'exists' : 'null'}');
-    return token;
+    try {
+      final token = await _storage.read(key: _tokenKey);
+      debugPrint('Auth token retrieved: ${token != null ? 'exists' : 'null'}');
+      return token;
+    } catch (e) {
+      debugPrint('Error retrieving token: $e');
+      return null;
+    }
   }
 
-  static Future<void> clearCredentials() async {
-    await _storage.deleteAll();
-    debugPrint('All secure storage data cleared');
+  // Modified to be more selective - options to clear specific items
+  static Future<void> clearCredentials({bool keepEmail = false}) async {
+    if (keepEmail) {
+      // Save the email before clearing
+      final email = await getUserEmail();
+      final userId = await getUserId();
+      final token = await getToken();
+      final uuid = await getUuid();
+      
+      // Clear everything
+      await _storage.deleteAll();
+      
+      // Restore the important values
+      if (email != null) await saveUserEmail(email);
+      if (userId != null) await saveUserId(userId);
+      if (token != null) await saveToken(token);
+      if (uuid != null) await saveUuid(uuid);
+      
+      debugPrint('Cleared credentials but kept email and session data');
+    } else {
+      // Clear everything
+      await _storage.deleteAll();
+      debugPrint('All secure storage data cleared');
+    }
   }
   
   // UUID methods
@@ -70,33 +122,159 @@ class SecureStorageService {
   }
 
   static Future<String?> getUuid() async {
-    final uuid = await _storage.read(key: _uuidKey);
-    debugPrint('Retrieved UUID from storage: $uuid');
-    return uuid;
+    try {
+      final uuid = await _storage.read(key: _uuidKey);
+      debugPrint('Retrieved UUID from storage: $uuid');
+      return uuid;
+    } catch (e) {
+      debugPrint('Error retrieving UUID: $e');
+      return null;
+    }
   }
   
   // Debug method to print all stored values
   static Future<void> debugPrintAllStoredValues() async {
-    final keys = await _storage.readAll();
-    debugPrint('========== SECURE STORAGE DEBUG ==========');
-    debugPrint('Total items in secure storage: ${keys.length}');
-    
-    for (var entry in keys.entries) {
-      String value = entry.value;
-      // Truncate long values like tokens
-      if (value.length > 20) {
-        value = '${value.substring(0, 20)}...';
+    try {
+      final keys = await _storage.readAll();
+      debugPrint('========== SECURE STORAGE DEBUG ==========');
+      debugPrint('Total items in secure storage: ${keys.length}');
+      
+      for (var entry in keys.entries) {
+        String value = entry.value;
+        // Truncate long values like tokens
+        if (value.length > 20) {
+          value = '${value.substring(0, 20)}...';
+        }
+        debugPrint('${entry.key}: $value');
       }
-      debugPrint('${entry.key}: $value');
+      
+      // Specifically check for user ID and email
+      final userId = await getUserId();
+      debugPrint('User ID specifically: $userId');
+      
+      final email = await getUserEmail();
+      debugPrint('Email specifically: $email');
+      
+      debugPrint('========== END SECURE STORAGE DEBUG ==========');
+    } catch (e) {
+      debugPrint('Error in debugPrintAllStoredValues: $e');
     }
-    
-    // Specifically check for user ID
-    final userId = await getUserId();
-    debugPrint('User ID specifically: $userId');
-    
-    debugPrint('========== END SECURE STORAGE DEBUG ==========');
   }
+
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+// import 'package:flutter/material.dart';
+// import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+
+// class SecureStorageService {
+//   static const _storage = FlutterSecureStorage();
+//   static const _emailKey = 'user_email';
+//   static const _passwordKey = 'user_password';
+//   static const _tokenKey = 'auth_token';
+//   static const _userIdKey = 'user_id'; 
+//   static const _uuidKey = 'attendance_uuid';
+
+//   static Future<void> saveUserEmail(String email) async {
+//     await _storage.write(key: _emailKey, value: email);
+//     debugPrint('User email saved: $email');
+//   }
+
+//   static Future<String?> getUserEmail() async {
+//     final email = await _storage.read(key: _emailKey);
+//     debugPrint('Retrieved user email: $email');
+//     return email;
+//   }
+  
+//   static Future<void> saveUserPassword(String password) async {
+//     await _storage.write(key: _passwordKey, value: password);
+//   }
+
+//   static Future<String?> getUserPassword() async {
+//     return await _storage.read(key: _passwordKey);
+//   }
+
+//   static Future<void> saveUserCredentials(String email, String password) async {
+//     await _storage.write(key: _emailKey, value: email);
+//     await _storage.write(key: _passwordKey, value: password);
+//     debugPrint('User credentials saved');
+//   }
+
+//   // User ID methods
+//   static Future<void> saveUserId(String userId) async {
+//     await _storage.write(key: _userIdKey, value: userId);
+//     debugPrint('User ID saved to secure storage: $userId');
+//   }
+
+//   static Future<String?> getUserId() async {
+//     final userId = await _storage.read(key: _userIdKey);
+//     debugPrint('Retrieved user ID from storage: $userId');
+//     return userId;
+//   }
+
+//   // Token handling
+//   static Future<void> saveToken(String token) async {
+//     await _storage.write(key: _tokenKey, value: token);
+//     debugPrint('Auth token saved');
+//   }
+
+//   static Future<String?> getToken() async {
+//     final token = await _storage.read(key: _tokenKey);
+//     debugPrint('Auth token retrieved: ${token != null ? 'exists' : 'null'}');
+//     return token;
+//   }
+
+//   static Future<void> clearCredentials() async {
+//     await _storage.deleteAll();
+//     debugPrint('All secure storage data cleared');
+//   }
+  
+//   // UUID methods
+//   static Future<void> saveUuid(String uuid) async {
+//     await _storage.write(key: _uuidKey, value: uuid);
+//     debugPrint('UUID saved to secure storage: $uuid');
+//   }
+
+//   static Future<String?> getUuid() async {
+//     final uuid = await _storage.read(key: _uuidKey);
+//     debugPrint('Retrieved UUID from storage: $uuid');
+//     return uuid;
+//   }
+  
+//   // Debug method to print all stored values
+//   static Future<void> debugPrintAllStoredValues() async {
+//     final keys = await _storage.readAll();
+//     debugPrint('========== SECURE STORAGE DEBUG ==========');
+//     debugPrint('Total items in secure storage: ${keys.length}');
+    
+//     for (var entry in keys.entries) {
+//       String value = entry.value;
+//       // Truncate long values like tokens
+//       if (value.length > 20) {
+//         value = '${value.substring(0, 20)}...';
+//       }
+//       debugPrint('${entry.key}: $value');
+//     }
+    
+//     // Specifically check for user ID
+//     final userId = await getUserId();
+//     debugPrint('User ID specifically: $userId');
+    
+//     debugPrint('========== END SECURE STORAGE DEBUG ==========');
+//   }
+// }
 
 
 
