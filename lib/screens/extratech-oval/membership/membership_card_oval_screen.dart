@@ -1,423 +1,644 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
-// import 'package:ems/Providers/Extratech_oval/membership_oval_providers.dart';
-import 'package:ems/services/Extratech_oval/membership_card_oval_services.dart';
-import 'package:ems/services/secure_storage_service.dart';
-import 'package:ems/widgets/Extratech 0val/membership_oval_form_widget.dart';
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:google_sign_in/google_sign_in.dart';
+import 'package:ems/core/app_colors.dart';
 import 'package:ems/screens/extratech-oval/login/login_screen.dart';
+import 'package:ems/services/secure_storage_service.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:ems/widgets/Extratech_0val/Membership_card/general_membership_card_display.dart';
+import 'package:ems/screens/extratech-oval/login/change_password_screen.dart';
+import 'package:http/http.dart' as http;
+import 'dart:convert';
 
-class GeneralMembershipScreen extends ConsumerStatefulWidget {
-  const GeneralMembershipScreen({super.key});
+class GeneralMembershipCardScreen extends ConsumerStatefulWidget {
+  // Parameter to directly pass data from login response
+  final Map<String, dynamic>? initialData;
+  
+  const GeneralMembershipCardScreen({
+    Key? key,
+    this.initialData,
+  }) : super(key: key);
 
   @override
-  ConsumerState<GeneralMembershipScreen> createState() => _GeneralMembershipScreenState();
+  ConsumerState<GeneralMembershipCardScreen> createState() => _GeneralMembershipCardScreenState();
 }
 
-class _GeneralMembershipScreenState extends ConsumerState<GeneralMembershipScreen> {
+class _GeneralMembershipCardScreenState extends ConsumerState<GeneralMembershipCardScreen> {
+  // State variables
   bool _isLoading = true;
-  bool _hasExistingMembership = false;
-  Map<String, dynamic>? _membershipData;
+  String? _errorMessage;
+  Map<String, dynamic>? _cardData;
+  List<Map<String, dynamic>>? _membershipTypes;
+
+  // Storage keys for cache
+  static const String _cachedMembershipDataKey = 'cached_membership_data';
+  static const String _cachedMembershipTypesKey = 'cached_membership_types';
+
+  // Refresh controller
+  final GlobalKey<RefreshIndicatorState> _refreshIndicatorKey = GlobalKey<RefreshIndicatorState>();
 
   @override
   void initState() {
     super.initState();
-    _checkMembershipStatus();
+    
+    // Process the data or fetch it if not available
+    _handleData();
   }
 
-  // Check if the user already has a membership
-  Future<void> _checkMembershipStatus() async {
-    try {
-      // Get user email from storage
-      final userEmail = await SecureStorageService.getUserEmail();
+  // Handle data availability
+  void _handleData() async {
+    // If data is directly provided (from fresh login), use it and cache it
+    if (widget.initialData != null) {
+      _processInitialData();
+    } else {
+      // First try to load from cache for immediate display
+      await _loadFromCache();
       
-      if (userEmail == null) {
-        // If no email is saved, the user isn't properly logged in
-        if (mounted) {
-          _redirectToLogin();
-        }
-        return;
-      }
-      
-      // Check if user has a membership card
-      final membershipData = await GeneralMembershipCardService.getMembershipCard();
-      
-      if (mounted) {
-        setState(() {
-          _isLoading = false;
-          _hasExistingMembership = membershipData != null;
-          _membershipData = membershipData;
-        });
-      }
-    } catch (e) {
-      debugPrint('Error checking membership status: $e');
-      if (mounted) {
-        setState(() {
-          _isLoading = false;
-          _hasExistingMembership = false;
-        });
-      }
-    }
-  }
-
-  // Complete logout function (Firebase + Google Sign-In)
-  Future<void> _logout() async {
-    try {
-      // Show confirmation dialog
-      final bool? confirm = await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: Text(
-            'Logout',
-            style: GoogleFonts.poppins(
-              fontWeight: FontWeight.w600,
-              color: const Color(0xFF205EB5),
-            ),
-          ),
-          content: Text(
-            'Are you sure you want to logout?',
-            style: GoogleFonts.poppins(),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(false),
-              child: Text(
-                'Cancel',
-                style: GoogleFonts.poppins(
-                  color: Colors.grey[700],
-                ),
-              ),
-            ),
-            ElevatedButton(
-              onPressed: () => Navigator.of(context).pop(true),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF205EB5),
-              ),
-              child: Text(
-                'Logout',
-                style: GoogleFonts.poppins(
-                  color: Colors.white,
-                ),
-              ),
-            ),
-          ],
-        ),
-      );
-      
-      if (confirm != true) return;
-      
-      setState(() {
-        _isLoading = true;
-      });
-      
-      // Sign out from Google Sign-In
-      final GoogleSignIn googleSignIn = GoogleSignIn();
-      if (await googleSignIn.isSignedIn()) {
-        await googleSignIn.signOut();
-        debugPrint('Signed out from Google');
-      }
-      
-      // Sign out from Firebase
-      await FirebaseAuth.instance.signOut();
-      debugPrint('Signed out from Firebase');
-      
-      // Clear stored credentials
-      await SecureStorageService.clearCredentials();
-      debugPrint('Cleared secure storage');
-      
-      if (mounted) {
-        setState(() {
-          _isLoading = false;
-        });
-        _redirectToLogin();
-      }
-    } catch (e) {
-      debugPrint('Error during logout: $e');
-      
-      if (mounted) {
-        setState(() {
-          _isLoading = false;
-        });
-        // Show error snackbar
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error during logout: ${e.toString()}'),
-            backgroundColor: Colors.red,
-          ),
-        );
-      }
+      // Then fetch from API (for updated data)
+      _fetchMembershipData();
     }
   }
   
-  // Navigate back to login screen
-  void _redirectToLogin() {
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(builder: (context) => const ExtratechOvalScreen()),
+  // Load data from cache to provide immediate response
+  Future<void> _loadFromCache() async {
+    try {
+      // Try to get cached membership data
+      final cachedDataString = await SecureStorageService.getValue(_cachedMembershipDataKey);
+      final cachedTypesString = await SecureStorageService.getValue(_cachedMembershipTypesKey);
+      
+      if (cachedDataString != null) {
+        final cachedData = json.decode(cachedDataString);
+        _cardData = Map<String, dynamic>.from(cachedData);
+        
+        if (cachedTypesString != null) {
+          final List<dynamic> typesData = json.decode(cachedTypesString);
+          _membershipTypes = typesData.map((item) => Map<String, dynamic>.from(item)).toList();
+        }
+        
+        // Update UI with cached data immediately
+        if (mounted) {
+          setState(() {
+            _isLoading = false;
+          });
+        }
+        
+        debugPrint('Loaded membership data from cache');
+      }
+    } catch (e) {
+      debugPrint('Error loading from cache: $e');
+      // Don't set error state here - we'll try the API next
+    }
+  }
+  
+  // Cache the membership data for future use
+  Future<void> _cacheData() async {
+    try {
+      if (_cardData != null) {
+        await SecureStorageService.saveValue(
+          _cachedMembershipDataKey, 
+          json.encode(_cardData)
+        );
+        debugPrint('Cached membership data successfully');
+      }
+      
+      if (_membershipTypes != null) {
+        await SecureStorageService.saveValue(
+          _cachedMembershipTypesKey, 
+          json.encode(_membershipTypes)
+        );
+        debugPrint('Cached membership types successfully');
+      }
+    } catch (e) {
+      debugPrint('Error caching data: $e');
+    }
+  }
+
+  // Process data from login response
+  void _processInitialData() async {
+    try {
+      setState(() {
+        _isLoading = true;
+        _errorMessage = null;
+      });
+      
+      final data = widget.initialData;
+      
+      if (data == null || data.isEmpty) {
+        throw Exception('No membership data available');
+      }
+      
+      // Get the membership card data from login response
+      if (data.containsKey('membershipCard')) {
+        _cardData = Map<String, dynamic>.from(data['membershipCard']);
+        
+        // Also store the membershipCardStatus in the card data for easy access
+        _cardData!['membershipCardStatus'] = data['membershipCardStatus'] ?? "NO";
+        
+        // FIX: Add the QR code to the card data if available at top level
+        if (data.containsKey('qr_code')) {
+          _cardData!['qr_code'] = data['qr_code'];
+          debugPrint('QR code added to card data from initial data');
+        } else {
+          debugPrint('No QR code found in initial data');
+        }
+      } else {
+        throw Exception('No membership card data found in the response');
+      }
+      
+      // Get membership types from response
+      if (data.containsKey('membershipTypes') && data['membershipTypes'] is List) {
+        _membershipTypes = List<Map<String, dynamic>>.from(
+          data['membershipTypes'].map((item) => Map<String, dynamic>.from(item))
+        );
+      }
+      
+      // Cache the data for future use
+      await _cacheData();
+      
+      setState(() {
+        _isLoading = false;
+      });
+    } catch (e) {
+      setState(() {
+        _errorMessage = 'Error processing membership data: $e';
+        _isLoading = false;
+      });
+      debugPrint('Error processing membership data: $e');
+    }
+  }
+
+  // Fetch membership data from API (for auto-login cases)
+  Future<void> _fetchMembershipData() async {
+    // Don't show loading if we already have cached data displayed
+    final bool showLoading = _cardData == null;
+    
+    if (showLoading && mounted) {
+      setState(() {
+        _isLoading = true;
+        _errorMessage = null;
+      });
+    }
+
+    try {
+      // Get the auth token
+      final token = await SecureStorageService.getToken();
+      
+      if (token == null) {
+        throw Exception('Authentication token not found');
+      }
+      
+      debugPrint('Auth token retrieved: ${token.isNotEmpty ? "exists" : "empty"}');
+      
+      // Make API request to get membership details
+      final response = await http.get(
+        Uri.parse('https://extratech.extratechweb.com/api/auth/general/me'),
+        headers: {
+          'Accept': 'application/json',
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+      );
+      
+      debugPrint('Membership API Response Status: ${response.statusCode}');
+      
+      if (response.statusCode >= 200 && response.statusCode < 300) {
+        final data = json.decode(response.body);
+        
+        // Debug response structure
+        debugPrint('API response keys: ${data.keys.join(", ")}');
+        
+        // Process the response data
+        if (data.containsKey('membershipCard')) {
+          _cardData = Map<String, dynamic>.from(data['membershipCard']);
+          _cardData!['membershipCardStatus'] = data['membershipCardStatus'] ?? "NO";
+          
+          // FIX: Add the QR code to the card data if available at top level
+          if (data.containsKey('qr_code')) {
+            _cardData!['qr_code'] = data['qr_code'];
+            debugPrint('QR code added to card data from API response');
+          } else {
+            debugPrint('No QR code found in API response');
+          }
+          
+          if (data.containsKey('membershipTypes') && data['membershipTypes'] is List) {
+            _membershipTypes = List<Map<String, dynamic>>.from(
+              data['membershipTypes'].map((item) => Map<String, dynamic>.from(item))
+            );
+          }
+          
+          // Cache the updated data
+          await _cacheData();
+          
+          if (mounted) {
+            setState(() {
+              _isLoading = false;
+            });
+          }
+        } else {
+          throw Exception('Invalid data format received from API');
+        }
+      } else {
+        // Handle API error but don't throw if we have cached data
+        debugPrint('API Error: ${response.body}');
+        
+        if (_cardData == null) {
+          // If no cached data exists, create minimal card with email
+          final email = await SecureStorageService.getUserEmail();
+          _cardData = {
+            'email': email,
+            'membershipCardStatus': 'NO',
+            'name': 'Member',
+            'status': 0,
+          };
+          
+          if (mounted) {
+            setState(() {
+              _isLoading = false;
+            });
+          }
+        } else if (showLoading && mounted) {
+          // Otherwise just finish loading if we were showing the loader
+          setState(() {
+            _isLoading = false;
+          });
+        }
+      }
+    } catch (e) {
+      debugPrint('API Request Error: $e');
+      
+      // Only show error if we have no cached data
+      if (_cardData == null) {
+        try {
+          // Create basic profile if API failed and no cache exists
+          final email = await SecureStorageService.getUserEmail();
+          _cardData = {
+            'email': email,
+            'membershipCardStatus': 'NO',
+            'name': 'Member',
+            'status': 0,
+          };
+        } catch (e) {
+          // Only show error if we couldn't even create basic data
+          if (mounted) {
+            setState(() {
+              _errorMessage = 'Error fetching membership data: $e';
+            });
+          }
+        }
+      }
+      
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
+  }
+
+  // Handle logout function
+  Future<void> _handleLogout(BuildContext context) async {
+    // Show confirmation dialog before logout
+    final shouldLogout = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(
+          'Logout',
+          style: GoogleFonts.poppins(
+            fontWeight: FontWeight.w600,
+            color: AppColors.primaryBlue,
+          ),
+        ),
+        content: Text(
+          'Are you sure you want to logout?',
+          style: GoogleFonts.poppins(),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(
+              'Cancel',
+              style: GoogleFonts.poppins(color: Colors.grey[700]),
+            ),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red[700],
+              foregroundColor: Colors.white,
+            ),
+            child: Text(
+              'Logout',
+              style: GoogleFonts.poppins(),
+            ),
+          ),
+        ],
+      ),
+    ) ?? false;
+
+    if (!shouldLogout) return;
+    
+    // Show loading dialog
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => const Center(
+        child: CircularProgressIndicator(),
+      ),
     );
+    
+    try {
+      // Clear all credentials including token, email, password AND cache
+      await SecureStorageService.clearCredentials(keepEmail: false);
+      await SecureStorageService.removeValue(_cachedMembershipDataKey);
+      await SecureStorageService.removeValue(_cachedMembershipTypesKey);
+      
+      // Add a small delay to ensure everything is cleared
+      await Future.delayed(const Duration(milliseconds: 500));
+      
+      // Close the loading dialog
+      Navigator.of(context).pop();
+      
+      // Use pushReplacement instead of pushAndRemoveUntil to preserve navigation stack
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(builder: (context) => const ExtratechOvalScreen()),
+      );
+    } catch (e) {
+      // Close loading dialog in case of error
+      Navigator.of(context).pop();
+      
+      // Show error message
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Error logging out: ${e.toString()}'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  }
+
+  // Pull to refresh functionality
+  Future<void> _onRefresh() async {
+    if (widget.initialData != null) {
+      await Future.microtask(() => _processInitialData());
+    } else {
+      await _fetchMembershipData();
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.black),
-          onPressed: () => Navigator.of(context).pop(),
-        ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.logout, color: Colors.black),
-            onPressed: _logout,
-            tooltip: 'Logout',
+    return WillPopScope(
+      // Prevent accidental backs that could break navigation flow
+      onWillPop: () async {
+        // Navigate to login screen with replacement to handle back navigation properly
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(builder: (context) => const ExtratechOvalScreen())
+        );
+        return false; // Prevent default back behavior
+      },
+      child: Scaffold(
+        backgroundColor: const Color(0xFFF5F5F7),
+        // App bar with menu icon
+        appBar: AppBar(
+          backgroundColor: const Color(0xFFF5F5F7),
+          elevation: 0,
+          automaticallyImplyLeading: false,
+          title: Row(
+            children: [
+              Image.asset(
+                'assets/Oval Logo.png',
+                height: 28,
+                fit: BoxFit.contain,
+              ),
+              const SizedBox(width: 8),
+              Text(
+                'Membership Card',
+                style: GoogleFonts.poppins(
+                  color: AppColors.primaryBlue,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
           ),
-        ],
-      ),
-      body: SafeArea(
-        child: _isLoading
-            ? _buildLoadingView()
-            : _hasExistingMembership
-                ? _buildMembershipCardView(_membershipData!)
-                : const MembershipFormContainer(),
+          actions: [
+            // Add user menu with logout option
+            PopupMenuButton<String>(
+              icon: Icon(Icons.person_4_rounded, color: AppColors.primaryBlue, size: 28),
+              offset: const Offset(0, 50),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+
+              onSelected: (value) async {
+                if (value == 'logout') {
+                  // Logout action
+                  await _handleLogout(context);
+                } else if (value == 'change_password') {
+                  // Navigate to change password screen
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const ChangePasswordScreen(),
+                    ),
+                  );
+                }
+              },
+                         
+              itemBuilder: (context) => [
+                // Style the popup menu items
+                PopupMenuItem<String>(
+                  value: 'change_password',
+                  child: Row(
+                    children: [
+                      Icon(Icons.lock_reset_outlined, color: AppColors.primaryBlue, size: 20),
+                      const SizedBox(width: 12),
+                      Text(
+                        'Change Password',
+                        style: GoogleFonts.poppins(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                PopupMenuItem<String>(
+                  value: 'logout',
+                  child: Row(
+                    children: [
+                      Icon(Icons.logout_rounded, color: Colors.red[700], size: 20),
+                      const SizedBox(width: 12),
+                      Text(
+                        'Logout',
+                        style: GoogleFonts.poppins(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500,
+                          color: Colors.red[700],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(width: 10),
+          ],
+        ),
+        body: SafeArea(
+          child: _isLoading
+              ? _buildLoadingView()
+              : _errorMessage != null
+                  ? _buildErrorView()
+                  : _buildMainContent(),
+        ),
       ),
     );
   }
 
+  // Loading view
   Widget _buildLoadingView() {
     return const Center(
-      child: CircularProgressIndicator(),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          CircularProgressIndicator(),
+          SizedBox(height: 16),
+          Text('Loading your membership card...')
+        ],
+      ),
     );
   }
 
-  Widget _buildMembershipCardView(Map<String, dynamic> membershipData) {
-    // Get screen dimensions for responsive sizing
-    final Size screenSize = MediaQuery.of(context).size;
-    final double screenWidth = screenSize.width;
-    final double screenHeight = screenSize.height;
-
-    return SingleChildScrollView(
+  // Error view
+  Widget _buildErrorView() {
+    return Center(
       child: Padding(
-        padding: EdgeInsets.all(screenWidth * 0.05),
+        padding: const EdgeInsets.all(24.0),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
+            Icon(
+              Icons.error_outline_rounded,
+              color: Colors.red[700],
+              size: 60,
+            ),
+            const SizedBox(height: 16),
             Text(
-              'Your Membership Card',
+              'Something went wrong',
               style: GoogleFonts.poppins(
-                fontSize: screenWidth * 0.06,
+                fontSize: 20,
                 fontWeight: FontWeight.w600,
-                color: const Color(0xFF205EB5),
+                color: Colors.red[700],
               ),
             ),
-            SizedBox(height: screenHeight * 0.02),
-            
-            // Membership card container
-            Container(
-              width: double.infinity,
-              decoration: BoxDecoration(
-                color: const Color(0xFF205EB5),
-                borderRadius: BorderRadius.circular(16),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.1),
-                    blurRadius: 10,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
-              ),
-              child: Column(
-                children: [
-                  // Card header with logo
-                  Padding(
-                    padding: EdgeInsets.all(screenWidth * 0.04),
-                    child: Row(
-                      children: [
-                        Image.asset(
-                          'assets/Oval Logo.png',
-                          height: screenWidth * 0.12,
-                          fit: BoxFit.contain,
-                        ),
-                        SizedBox(width: screenWidth * 0.03),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Extratech Oval',
-                                style: GoogleFonts.poppins(
-                                  fontSize: screenWidth * 0.045,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.white,
-                                ),
-                              ),
-                              Text(
-                                'International Cricket Stadium',
-                                style: GoogleFonts.poppins(
-                                  fontSize: screenWidth * 0.03,
-                                  color: Colors.white.withOpacity(0.9),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  
-                  // Member photo and details
-                  Container(
-                    decoration: const BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.only(
-                        bottomLeft: Radius.circular(16),
-                        bottomRight: Radius.circular(16),
-                      ),
-                    ),
-                    padding: EdgeInsets.all(screenWidth * 0.04),
-                    child: Column(
-                      children: [
-                        // Member photo
-                        Container(
-                          width: screenWidth * 0.25,
-                          height: screenWidth * 0.25,
-                          decoration: BoxDecoration(
-                            border: Border.all(color: const Color(0xFF205EB5), width: 2),
-                            borderRadius: BorderRadius.circular(8),
-                            image: DecorationImage(
-                              image: NetworkImage(
-                                membershipData['photo_url'] ?? 'https://via.placeholder.com/150',
-                              ),
-                              fit: BoxFit.cover,
-                            ),
-                          ),
-                        ),
-                        SizedBox(height: screenHeight * 0.02),
-                        
-                        // Member name
-                        Text(
-                          '${membershipData['first_name'] ?? ''} ${membershipData['middle_name'] ?? ''} ${membershipData['last_name'] ?? ''}',
-                          style: GoogleFonts.poppins(
-                            fontSize: screenWidth * 0.05,
-                            fontWeight: FontWeight.w600,
-                            color: Colors.black87,
-                          ),
-                          textAlign: TextAlign.center,
-                        ),
-                        SizedBox(height: screenHeight * 0.005),
-                        
-                        // Membership type
-                        Container(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: screenWidth * 0.03,
-                            vertical: screenHeight * 0.005,
-                          ),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF205EB5).withOpacity(0.1),
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: Text(
-                            membershipData['membership_type'] ?? 'Member',
-                            style: GoogleFonts.poppins(
-                              fontSize: screenWidth * 0.034,
-                              fontWeight: FontWeight.w500,
-                              color: const Color(0xFF205EB5),
-                            ),
-                          ),
-                        ),
-                        SizedBox(height: screenHeight * 0.015),
-                        
-                        // Divider
-                        const Divider(),
-                        SizedBox(height: screenHeight * 0.01),
-                        
-                        // Membership details
-                        _buildMembershipDetail(screenWidth, 'Membership ID', membershipData['membership_id']?.toString() ?? 'N/A'),
-                        SizedBox(height: screenHeight * 0.01),
-                        _buildMembershipDetail(screenWidth, 'Valid From', membershipData['start_date'] ?? 'N/A'),
-                        SizedBox(height: screenHeight * 0.01),
-                        _buildMembershipDetail(screenWidth, 'Valid Until', membershipData['expiry_date'] ?? 'N/A'),
-                        SizedBox(height: screenHeight * 0.01),
-                        _buildMembershipDetail(screenWidth, 'Status', membershipData['status'] == 1 ? 'Active' : 'Inactive'),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            
-            SizedBox(height: screenHeight * 0.03),
-            
-            // Membership benefits
+            const SizedBox(height: 8),
             Text(
-              'Membership Benefits',
+              _errorMessage ?? 'Failed to load membership data',
+              textAlign: TextAlign.center,
               style: GoogleFonts.poppins(
-                fontSize: screenWidth * 0.045,
-                fontWeight: FontWeight.w600,
-                color: const Color(0xFF205EB5),
+                fontSize: 14,
+                color: Colors.grey[800],
               ),
             ),
-            SizedBox(height: screenHeight * 0.015),
-            
-            _buildBenefitItem(screenWidth, screenHeight, 'Free access to all national and international games'),
-            _buildBenefitItem(screenWidth, screenHeight, 'Priority booking for premium seats'),
-            _buildBenefitItem(screenWidth, screenHeight, 'Access to exclusive members lounge'),
-            _buildBenefitItem(screenWidth, screenHeight, 'Discounts on merchandise'),
+            const SizedBox(height: 24),
+            ElevatedButton.icon(
+              onPressed: _onRefresh,
+              icon: const Icon(Icons.refresh_rounded),
+              label: const Text('Try Again'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primaryBlue,
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+              ),
+            ),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildMembershipDetail(double screenWidth, String label, String value) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Text(
-          label,
-          style: GoogleFonts.poppins(
-            fontSize: screenWidth * 0.035,
-            color: Colors.grey[600],
-          ),
+  // Main content - show the membership card
+  Widget _buildMainContent() {
+    if (_cardData == null) {
+      return _buildNoCardDataView();
+    }
+    
+    // Added RefreshIndicator to enable pull-to-refresh functionality
+    return RefreshIndicator(
+      key: _refreshIndicatorKey,
+      onRefresh: _onRefresh,
+      color: AppColors.primaryBlue,
+      backgroundColor: Colors.white,
+      strokeWidth: 2.5,
+      displacement: 40,
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Use the GeneralMembershipCardDisplay widget
+            GeneralMembershipCardDisplay(
+              cardData: _cardData!,
+              membershipTypes: _membershipTypes,
+            ),
+            
+            // Add some extra space at the bottom to ensure scrollable
+            const SizedBox(height: 80),
+          ],
         ),
-        Text(
-          value,
-          style: GoogleFonts.poppins(
-            fontSize: screenWidth * 0.035,
-            fontWeight: FontWeight.w500,
-            color: Colors.black87,
-          ),
-        ),
-      ],
+      ),
     );
   }
-
-  Widget _buildBenefitItem(double screenWidth, double screenHeight, String benefit) {
-    return Padding(
-      padding: EdgeInsets.only(bottom: screenHeight * 0.01),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(
-            Icons.check_circle,
-            color: const Color(0xFF205EB5),
-            size: screenWidth * 0.05,
-          ),
-          SizedBox(width: screenWidth * 0.02),
-          Expanded(
-            child: Text(
-              benefit,
+  
+  // No card data view
+  Widget _buildNoCardDataView() {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24.0),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.credit_card_off_rounded,
+              color: Colors.orange[700],
+              size: 60,
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'No Membership Card Found',
               style: GoogleFonts.poppins(
-                fontSize: screenWidth * 0.035,
-                color: Colors.black87,
+                fontSize: 20,
+                fontWeight: FontWeight.w600,
+                color: Colors.orange[700],
               ),
             ),
-          ),
-        ],
+            const SizedBox(height: 8),
+            Text(
+              'You currently do not have an active membership card. Please apply for a new card.',
+              textAlign: TextAlign.center,
+              style: GoogleFonts.poppins(
+                fontSize: 14,
+                color: Colors.grey[800],
+              ),
+            ),
+            const SizedBox(height: 24),
+            ElevatedButton.icon(
+              onPressed: () {
+                // Navigate to membership application screen
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Apply for membership feature coming soon'))
+                );
+              },
+              icon: const Icon(Icons.add_card_rounded),
+              label: const Text('Apply for Membership'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primaryBlue,
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -427,3 +648,642 @@ class _GeneralMembershipScreenState extends ConsumerState<GeneralMembershipScree
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+// import 'package:flutter/material.dart';
+// import 'package:google_fonts/google_fonts.dart';
+// import 'package:ems/core/app_colors.dart';
+// import 'package:ems/screens/extratech-oval/login/login_screen.dart';
+// import 'package:ems/services/secure_storage_service.dart';
+// import 'package:flutter_riverpod/flutter_riverpod.dart';
+// import 'package:ems/widgets/Extratech_0val/Membership_card/general_membership_card_display.dart';
+// import 'package:ems/screens/extratech-oval/login/change_password_screen.dart';
+// import 'package:http/http.dart' as http;
+// import 'dart:convert';
+
+// class GeneralMembershipCardScreen extends ConsumerStatefulWidget {
+//   // Parameter to directly pass data from login response
+//   final Map<String, dynamic>? initialData;
+  
+//   const GeneralMembershipCardScreen({
+//     Key? key,
+//     this.initialData,
+//   }) : super(key: key);
+
+//   @override
+//   ConsumerState<GeneralMembershipCardScreen> createState() => _GeneralMembershipCardScreenState();
+// }
+
+// class _GeneralMembershipCardScreenState extends ConsumerState<GeneralMembershipCardScreen> {
+//   // State variables
+//   bool _isLoading = true;
+//   String? _errorMessage;
+//   Map<String, dynamic>? _cardData;
+//   List<Map<String, dynamic>>? _membershipTypes;
+
+//   // Storage keys for cache
+//   static const String _cachedMembershipDataKey = 'cached_membership_data';
+//   static const String _cachedMembershipTypesKey = 'cached_membership_types';
+
+//   // Refresh controller
+//   final GlobalKey<RefreshIndicatorState> _refreshIndicatorKey = GlobalKey<RefreshIndicatorState>();
+
+//   @override
+//   void initState() {
+//     super.initState();
+    
+//     // Process the data or fetch it if not available
+//     _handleData();
+//   }
+
+//   // Handle data availability
+//   void _handleData() async {
+//     // If data is directly provided (from fresh login), use it and cache it
+//     if (widget.initialData != null) {
+//       _processInitialData();
+//     } else {
+//       // First try to load from cache for immediate display
+//       await _loadFromCache();
+      
+//       // Then fetch from API (for updated data)
+//       _fetchMembershipData();
+//     }
+//   }
+  
+//   // Load data from cache to provide immediate response
+//   Future<void> _loadFromCache() async {
+//     try {
+//       // Try to get cached membership data
+//       final cachedDataString = await SecureStorageService.getValue(_cachedMembershipDataKey);
+//       final cachedTypesString = await SecureStorageService.getValue(_cachedMembershipTypesKey);
+      
+//       if (cachedDataString != null) {
+//         final cachedData = json.decode(cachedDataString);
+//         _cardData = Map<String, dynamic>.from(cachedData);
+        
+//         if (cachedTypesString != null) {
+//           final List<dynamic> typesData = json.decode(cachedTypesString);
+//           _membershipTypes = typesData.map((item) => Map<String, dynamic>.from(item)).toList();
+//         }
+        
+//         // Update UI with cached data immediately
+//         if (mounted) {
+//           setState(() {
+//             _isLoading = false;
+//           });
+//         }
+        
+//         debugPrint('Loaded membership data from cache');
+//       }
+//     } catch (e) {
+//       debugPrint('Error loading from cache: $e');
+//       // Don't set error state here - we'll try the API next
+//     }
+//   }
+  
+//   // Cache the membership data for future use
+//   Future<void> _cacheData() async {
+//     try {
+//       if (_cardData != null) {
+//         await SecureStorageService.saveValue(
+//           _cachedMembershipDataKey, 
+//           json.encode(_cardData)
+//         );
+//         debugPrint('Cached membership data successfully');
+//       }
+      
+//       if (_membershipTypes != null) {
+//         await SecureStorageService.saveValue(
+//           _cachedMembershipTypesKey, 
+//           json.encode(_membershipTypes)
+//         );
+//         debugPrint('Cached membership types successfully');
+//       }
+//     } catch (e) {
+//       debugPrint('Error caching data: $e');
+//     }
+//   }
+
+//   // Process data from login response
+//   void _processInitialData() async {
+//     try {
+//       setState(() {
+//         _isLoading = true;
+//         _errorMessage = null;
+//       });
+      
+//       final data = widget.initialData;
+      
+//       if (data == null || data.isEmpty) {
+//         throw Exception('No membership data available');
+//       }
+      
+//       // Get the membership card data from login response
+//       if (data.containsKey('membershipCard')) {
+//         _cardData = Map<String, dynamic>.from(data['membershipCard']);
+        
+//         // Also store the membershipCardStatus in the card data for easy access
+//         _cardData!['membershipCardStatus'] = data['membershipCardStatus'] ?? "NO";
+//       } else {
+//         throw Exception('No membership card data found in the response');
+//       }
+      
+//       // Get membership types from response
+//       if (data.containsKey('membershipTypes') && data['membershipTypes'] is List) {
+//         _membershipTypes = List<Map<String, dynamic>>.from(
+//           data['membershipTypes'].map((item) => Map<String, dynamic>.from(item))
+//         );
+//       }
+      
+//       // Cache the data for future use
+//       await _cacheData();
+      
+//       setState(() {
+//         _isLoading = false;
+//       });
+//     } catch (e) {
+//       setState(() {
+//         _errorMessage = 'Error processing membership data: $e';
+//         _isLoading = false;
+//       });
+//       debugPrint('Error processing membership data: $e');
+//     }
+//   }
+
+//   // Fetch membership data from API (for auto-login cases)
+//   Future<void> _fetchMembershipData() async {
+//     // Don't show loading if we already have cached data displayed
+//     final bool showLoading = _cardData == null;
+    
+//     if (showLoading && mounted) {
+//       setState(() {
+//         _isLoading = true;
+//         _errorMessage = null;
+//       });
+//     }
+
+//     try {
+//       // Get the auth token
+//       final token = await SecureStorageService.getToken();
+      
+//       if (token == null) {
+//         throw Exception('Authentication token not found');
+//       }
+      
+//       debugPrint('Auth token retrieved: ${token.isNotEmpty ? "exists" : "empty"}');
+      
+//       // Make API request to get membership details
+//       final response = await http.get(
+//         Uri.parse('https://extratech.extratechweb.com/api/auth/general/me'),
+//         headers: {
+//           'Accept': 'application/json',
+//           'Content-Type': 'application/json',
+//           'Authorization': 'Bearer $token',
+//         },
+//       );
+      
+//       debugPrint('Membership API Response Status: ${response.statusCode}');
+      
+//       if (response.statusCode >= 200 && response.statusCode < 300) {
+//         final data = json.decode(response.body);
+        
+//         // Process the response data
+//         if (data.containsKey('membershipCard')) {
+//           _cardData = Map<String, dynamic>.from(data['membershipCard']);
+//           _cardData!['membershipCardStatus'] = data['membershipCardStatus'] ?? "NO";
+          
+//           if (data.containsKey('membershipTypes') && data['membershipTypes'] is List) {
+//             _membershipTypes = List<Map<String, dynamic>>.from(
+//               data['membershipTypes'].map((item) => Map<String, dynamic>.from(item))
+//             );
+//           }
+          
+//           // Cache the updated data
+//           await _cacheData();
+          
+//           if (mounted) {
+//             setState(() {
+//               _isLoading = false;
+//             });
+//           }
+//         } else {
+//           throw Exception('Invalid data format received from API');
+//         }
+//       } else {
+//         // Handle API error but don't throw if we have cached data
+//         debugPrint('API Error: ${response.body}');
+        
+//         if (_cardData == null) {
+//           // If no cached data exists, create minimal card with email
+//           final email = await SecureStorageService.getUserEmail();
+//           _cardData = {
+//             'email': email,
+//             'membershipCardStatus': 'NO',
+//             'name': 'Member',
+//             'status': 0,
+//           };
+          
+//           if (mounted) {
+//             setState(() {
+//               _isLoading = false;
+//             });
+//           }
+//         } else if (showLoading && mounted) {
+//           // Otherwise just finish loading if we were showing the loader
+//           setState(() {
+//             _isLoading = false;
+//           });
+//         }
+//       }
+//     } catch (e) {
+//       debugPrint('API Request Error: $e');
+      
+//       // Only show error if we have no cached data
+//       if (_cardData == null) {
+//         try {
+//           // Create basic profile if API failed and no cache exists
+//           final email = await SecureStorageService.getUserEmail();
+//           _cardData = {
+//             'email': email,
+//             'membershipCardStatus': 'NO',
+//             'name': 'Member',
+//             'status': 0,
+//           };
+//         } catch (e) {
+//           // Only show error if we couldn't even create basic data
+//           if (mounted) {
+//             setState(() {
+//               _errorMessage = 'Error fetching membership data: $e';
+//             });
+//           }
+//         }
+//       }
+      
+//       if (mounted) {
+//         setState(() {
+//           _isLoading = false;
+//         });
+//       }
+//     }
+//   }
+
+//   // Handle logout function
+//   Future<void> _handleLogout(BuildContext context) async {
+//     // Show confirmation dialog before logout
+//     final shouldLogout = await showDialog<bool>(
+//       context: context,
+//       builder: (context) => AlertDialog(
+//         title: Text(
+//           'Logout',
+//           style: GoogleFonts.poppins(
+//             fontWeight: FontWeight.w600,
+//             color: AppColors.primaryBlue,
+//           ),
+//         ),
+//         content: Text(
+//           'Are you sure you want to logout?',
+//           style: GoogleFonts.poppins(),
+//         ),
+//         actions: [
+//           TextButton(
+//             onPressed: () => Navigator.of(context).pop(false),
+//             child: Text(
+//               'Cancel',
+//               style: GoogleFonts.poppins(color: Colors.grey[700]),
+//             ),
+//           ),
+//           ElevatedButton(
+//             onPressed: () => Navigator.of(context).pop(true),
+//             style: ElevatedButton.styleFrom(
+//               backgroundColor: Colors.red[700],
+//               foregroundColor: Colors.white,
+//             ),
+//             child: Text(
+//               'Logout',
+//               style: GoogleFonts.poppins(),
+//             ),
+//           ),
+//         ],
+//       ),
+//     ) ?? false;
+
+//     if (!shouldLogout) return;
+    
+//     // Show loading dialog
+//     showDialog(
+//       context: context,
+//       barrierDismissible: false,
+//       builder: (context) => const Center(
+//         child: CircularProgressIndicator(),
+//       ),
+//     );
+    
+//     try {
+//       // Clear all credentials including token, email, password AND cache
+//       await SecureStorageService.clearCredentials(keepEmail: false);
+//       await SecureStorageService.removeValue(_cachedMembershipDataKey);
+//       await SecureStorageService.removeValue(_cachedMembershipTypesKey);
+      
+//       // Add a small delay to ensure everything is cleared
+//       await Future.delayed(const Duration(milliseconds: 500));
+      
+//       // Close the loading dialog
+//       Navigator.of(context).pop();
+      
+//       // Use pushReplacement instead of pushAndRemoveUntil to preserve navigation stack
+//       Navigator.of(context).pushReplacement(
+//         MaterialPageRoute(builder: (context) => const ExtratechOvalScreen()),
+//       );
+//     } catch (e) {
+//       // Close loading dialog in case of error
+//       Navigator.of(context).pop();
+      
+//       // Show error message
+//       ScaffoldMessenger.of(context).showSnackBar(
+//         SnackBar(
+//           content: Text('Error logging out: ${e.toString()}'),
+//           backgroundColor: Colors.red,
+//         ),
+//       );
+//     }
+//   }
+
+//   // Pull to refresh functionality
+//   Future<void> _onRefresh() async {
+//     if (widget.initialData != null) {
+//       await Future.microtask(() => _processInitialData());
+//     } else {
+//       await _fetchMembershipData();
+//     }
+//   }
+
+//   @override
+//   Widget build(BuildContext context) {
+//     return WillPopScope(
+//       // Prevent accidental backs that could break navigation flow
+//       onWillPop: () async {
+//         // Navigate to login screen with replacement to handle back navigation properly
+//         Navigator.of(context).pushReplacement(
+//           MaterialPageRoute(builder: (context) => const ExtratechOvalScreen())
+//         );
+//         return false; // Prevent default back behavior
+//       },
+//       child: Scaffold(
+//         backgroundColor: const Color(0xFFF5F5F7),
+//         // App bar with menu icon
+//         appBar: AppBar(
+//           backgroundColor: const Color(0xFFF5F5F7),
+//           elevation: 0,
+//           automaticallyImplyLeading: false,
+//           title: Row(
+//             children: [
+//               Image.asset(
+//                 'assets/Oval Logo.png',
+//                 height: 28,
+//                 fit: BoxFit.contain,
+//               ),
+//               const SizedBox(width: 8),
+//               Text(
+//                 'Membership Card',
+//                 style: GoogleFonts.poppins(
+//                   color: AppColors.primaryBlue,
+//                   fontWeight: FontWeight.w600,
+//                 ),
+//               ),
+//             ],
+//           ),
+//           actions: [
+//             // Add user menu with logout option (removed refresh option)
+//             PopupMenuButton<String>(
+//               icon: Icon(Icons.person_4_rounded, color: AppColors.primaryBlue, size: 28),
+//               offset: const Offset(0, 50),
+//               shape: RoundedRectangleBorder(
+//                 borderRadius: BorderRadius.circular(10),
+//               ),
+
+//               onSelected: (value) async {
+//               if (value == 'logout') {
+//                 // Logout action
+//                 await _handleLogout(context);
+//               } else if (value == 'change_password') {
+//                 // Navigate to change password screen
+//                 Navigator.push(
+//                   context,
+//                   MaterialPageRoute(
+//                     builder: (context) => const ChangePasswordScreen(),
+//                   ),
+//                 );
+//               }
+//             },
+                         
+//               itemBuilder: (context) => [
+//                 // Style the popup menu items (removed refresh option)
+//                 PopupMenuItem<String>(
+//                   value: 'change_password',
+//                   child: Row(
+//                     children: [
+//                       Icon(Icons.lock_reset_outlined, color: AppColors.primaryBlue, size: 20),
+//                       const SizedBox(width: 12),
+//                       Text(
+//                         'Change Password',
+//                         style: GoogleFonts.poppins(
+//                           fontSize: 14,
+//                           fontWeight: FontWeight.w500,
+//                         ),
+//                       ),
+//                     ],
+//                   ),
+//                 ),
+//                 PopupMenuItem<String>(
+//                   value: 'logout',
+//                   child: Row(
+//                     children: [
+//                       Icon(Icons.logout_rounded, color: Colors.red[700], size: 20),
+//                       const SizedBox(width: 12),
+//                       Text(
+//                         'Logout',
+//                         style: GoogleFonts.poppins(
+//                           fontSize: 14,
+//                           fontWeight: FontWeight.w500,
+//                           color: Colors.red[700],
+//                         ),
+//                       ),
+//                     ],
+//                   ),
+//                 ),
+//               ],
+//             ),
+//             const SizedBox(width: 10),
+//           ],
+//         ),
+//         body: SafeArea(
+//           child: _isLoading
+//               ? _buildLoadingView()
+//               : _errorMessage != null
+//                   ? _buildErrorView()
+//                   : _buildMainContent(),
+//         ),
+//       ),
+//     );
+//   }
+
+//   // Loading view
+//   Widget _buildLoadingView() {
+//     return const Center(
+//       child: Column(
+//         mainAxisAlignment: MainAxisAlignment.center,
+//         children: [
+//           CircularProgressIndicator(),
+//           SizedBox(height: 16),
+//           Text('Loading your membership card...')
+//         ],
+//       ),
+//     );
+//   }
+
+//   // Error view
+//   Widget _buildErrorView() {
+//     return Center(
+//       child: Padding(
+//         padding: const EdgeInsets.all(24.0),
+//         child: Column(
+//           mainAxisAlignment: MainAxisAlignment.center,
+//           children: [
+//             Icon(
+//               Icons.error_outline_rounded,
+//               color: Colors.red[700],
+//               size: 60,
+//             ),
+//             const SizedBox(height: 16),
+//             Text(
+//               'Something went wrong',
+//               style: GoogleFonts.poppins(
+//                 fontSize: 20,
+//                 fontWeight: FontWeight.w600,
+//                 color: Colors.red[700],
+//               ),
+//             ),
+//             const SizedBox(height: 8),
+//             Text(
+//               _errorMessage ?? 'Failed to load membership data',
+//               textAlign: TextAlign.center,
+//               style: GoogleFonts.poppins(
+//                 fontSize: 14,
+//                 color: Colors.grey[800],
+//               ),
+//             ),
+//             const SizedBox(height: 24),
+//             ElevatedButton.icon(
+//               onPressed: _onRefresh,
+//               icon: const Icon(Icons.refresh_rounded),
+//               label: const Text('Try Again'),
+//               style: ElevatedButton.styleFrom(
+//                 backgroundColor: AppColors.primaryBlue,
+//                 foregroundColor: Colors.white,
+//                 padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+//               ),
+//             ),
+//           ],
+//         ),
+//       ),
+//     );
+//   }
+
+//   // Main content - show the membership card
+//   Widget _buildMainContent() {
+//     if (_cardData == null) {
+//       return _buildNoCardDataView();
+//     }
+    
+//     // Added RefreshIndicator to enable pull-to-refresh functionality
+//     return RefreshIndicator(
+//       key: _refreshIndicatorKey,
+//       onRefresh: _onRefresh,
+//       color: AppColors.primaryBlue,
+//       backgroundColor: Colors.white,
+//       strokeWidth: 2.5,
+//       displacement: 40,
+//       child: SingleChildScrollView(
+//         physics: const AlwaysScrollableScrollPhysics(),
+//         padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
+//         child: Column(
+//           crossAxisAlignment: CrossAxisAlignment.start,
+//           children: [
+//             // Use the GeneralMembershipCardDisplay widget
+//             GeneralMembershipCardDisplay(
+//               cardData: _cardData!,
+//               membershipTypes: _membershipTypes,
+//             ),
+            
+//             // Add some extra space at the bottom to ensure scrollable
+//             const SizedBox(height: 80),
+//           ],
+//         ),
+//       ),
+//     );
+//   }
+  
+//   // No card data view
+//   Widget _buildNoCardDataView() {
+//     return Center(
+//       child: Padding(
+//         padding: const EdgeInsets.all(24.0),
+//         child: Column(
+//           mainAxisAlignment: MainAxisAlignment.center,
+//           children: [
+//             Icon(
+//               Icons.credit_card_off_rounded,
+//               color: Colors.orange[700],
+//               size: 60,
+//             ),
+//             const SizedBox(height: 16),
+//             Text(
+//               'No Membership Card Found',
+//               style: GoogleFonts.poppins(
+//                 fontSize: 20,
+//                 fontWeight: FontWeight.w600,
+//                 color: Colors.orange[700],
+//               ),
+//             ),
+//             const SizedBox(height: 8),
+//             Text(
+//               'You currently do not have an active membership card. Please apply for a new card.',
+//               textAlign: TextAlign.center,
+//               style: GoogleFonts.poppins(
+//                 fontSize: 14,
+//                 color: Colors.grey[800],
+//               ),
+//             ),
+//             const SizedBox(height: 24),
+//             ElevatedButton.icon(
+//               onPressed: () {
+//                 // Navigate to membership application screen
+//                 ScaffoldMessenger.of(context).showSnackBar(
+//                   const SnackBar(content: Text('Apply for membership feature coming soon'))
+//                 );
+//               },
+//               icon: const Icon(Icons.add_card_rounded),
+//               label: const Text('Apply for Membership'),
+//               style: ElevatedButton.styleFrom(
+//                 backgroundColor: AppColors.primaryBlue,
+//                 foregroundColor: Colors.white,
+//                 padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+//               ),
+//             ),
+//           ],
+//         ),
+//       ),
+//     );
+//   }
+// }

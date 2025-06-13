@@ -1,17 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:ems/core/app_colors.dart';
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:google_sign_in/google_sign_in.dart';
-import 'package:ems/screens/extratech-oval/membership/membership_card_oval_screen.dart';
+import 'package:ems/screens/extratech-oval/login/register_screen.dart';
+import 'package:ems/screens/extratech-oval/membership/membership_card_oval_screen.dart'; // Updated import
 import 'package:ems/services/secure_storage_service.dart';
+import 'package:ems/services/Extratech_oval/auth_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ems/Providers/Extratech_oval/membership_oval_providers.dart';
-import 'package:ems/screens/extratech-oval/login/register_screen.dart';
-import 'package:ems/widgets/Extratech 0val/login_widget.dart';
+import 'package:ems/widgets/Extratech_0val/Login/login_widget.dart';
 
 /// A professionally implemented login screen for general public users
-/// with Firebase authentication, form validation, and accessibility features.
+/// integrated with the backend authentication API.
 class ExtratechOvalScreen extends StatefulWidget {
   const ExtratechOvalScreen({Key? key}) : super(key: key);
 
@@ -19,7 +18,7 @@ class ExtratechOvalScreen extends StatefulWidget {
   State<ExtratechOvalScreen> createState() => _ExtratechOvalScreenState();
 }
 
-class _ExtratechOvalScreenState extends State<ExtratechOvalScreen> {
+class _ExtratechOvalScreenState extends State<ExtratechOvalScreen> with WidgetsBindingObserver {
   // Form and validation
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
@@ -32,16 +31,17 @@ class _ExtratechOvalScreenState extends State<ExtratechOvalScreen> {
   bool _obscureText = true;
   bool _isLoading = false;
   String? _errorMessage;
-  
-  // Authentication instances
-  final FirebaseAuth _auth = FirebaseAuth.instance;
-  final GoogleSignIn _googleSignIn = GoogleSignIn();
+  bool _hasCheckedLoginStatus = false;
 
   @override
   void initState() {
     super.initState();
-    _checkLoginStatus();
-    _loadSavedCredentials();
+    WidgetsBinding.instance.addObserver(this);
+    
+    // Immediately check login status and prevent UI flashing
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _checkLoginStatusImmediate();
+    });
     
     // Set status bar settings
     SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
@@ -51,7 +51,16 @@ class _ExtratechOvalScreenState extends State<ExtratechOvalScreen> {
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // When app resumes from background, check login status again
+    if (state == AppLifecycleState.resumed) {
+      _checkLoginStatusImmediate();
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _emailController.dispose();
     _passwordController.dispose();
     _emailFocusNode.dispose();
@@ -77,8 +86,10 @@ class _ExtratechOvalScreenState extends State<ExtratechOvalScreen> {
     }
   }
 
-  // Check if the user is already logged in
-  Future<void> _checkLoginStatus() async {
+  // Immediate check for login status with no delay
+  Future<void> _checkLoginStatusImmediate() async {
+    if (_hasCheckedLoginStatus) return;
+    
     setState(() {
       _isLoading = true;
       _errorMessage = null;
@@ -86,24 +97,19 @@ class _ExtratechOvalScreenState extends State<ExtratechOvalScreen> {
     
     try {
       final token = await SecureStorageService.getToken();
-      final currentUser = _auth.currentUser;
       
       // Reset form data for clean state
       _resetAllFormData();
       
-      // If user is logged in, navigate to membership card screen
-      if (token != null && currentUser != null && mounted) {
-        await SecureStorageService.saveUserEmail(currentUser.email ?? '');
-        
-        // Add a slight delay to allow the UI to render before navigation
-        Future.delayed(const Duration(milliseconds: 300), () {
-          if (mounted) {
-            Navigator.pushReplacement(
-              context,
-              MaterialPageRoute(builder: (context) => const GeneralMembershipScreen()),
-            );
-          }
-        });
+      // If user is logged in, navigate to general membership card screen immediately
+      if (token != null && mounted) {
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => const GeneralMembershipCardScreen()),
+        );
+      } else {
+        // Only load credentials if we're staying on the login screen
+        await _loadSavedCredentials();
       }
     } catch (e) {
       // Handle error silently
@@ -111,6 +117,7 @@ class _ExtratechOvalScreenState extends State<ExtratechOvalScreen> {
       if (mounted) {
         setState(() {
           _isLoading = false;
+          _hasCheckedLoginStatus = true;
         });
       }
     }
@@ -160,7 +167,7 @@ class _ExtratechOvalScreenState extends State<ExtratechOvalScreen> {
     return null;
   }
   
-  // Password validation
+  // Password validation with 6-character minimum
   String? _validatePassword(String? value) {
     if (value == null || value.isEmpty) {
       return 'Password is required';
@@ -171,96 +178,6 @@ class _ExtratechOvalScreenState extends State<ExtratechOvalScreen> {
     }
     
     return null;
-  }
-
-  // Method to handle sign in with Google
-  Future<void> _signInWithGoogle() async {
-    // Dismiss keyboard and clear focus
-    FocusScope.of(context).unfocus();
-    
-    setState(() {
-      _isLoading = true;
-      _errorMessage = null;
-    });
-
-    try {
-      // Sign out first to ensure clean state
-      try {
-        await _googleSignIn.signOut();
-        await _auth.signOut();
-      } catch (signOutError) {
-        // Continue with sign in even if sign out fails
-      }
-      
-      // Reset form data
-      _resetAllFormData();
-      
-      // Attempt Google sign-in
-      final GoogleSignInAccount? googleUser = await _googleSignIn.signIn();
-      
-      // Handle user cancellation
-      if (googleUser == null) {
-        if (mounted) {
-          setState(() {
-            _isLoading = false;
-          });
-        }
-        return;
-      }
-
-      // Get authentication credentials
-      final GoogleSignInAuthentication googleAuth = await googleUser.authentication;
-      final credential = GoogleAuthProvider.credential(
-        accessToken: googleAuth.accessToken,
-        idToken: googleAuth.idToken,
-      );
-
-      // Sign in to Firebase with the Google credentials
-      final userCredential = await _auth.signInWithCredential(credential);
-      
-      if (userCredential.user != null) {
-        // Save user info to secure storage
-        await SecureStorageService.saveUserEmail(userCredential.user?.email ?? '');
-        await SecureStorageService.saveToken(await userCredential.user?.getIdToken() ?? '');
-        
-        if (mounted) {
-          // Success feedback
-          HapticFeedback.lightImpact();
-          
-          // Show brief success message
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Signed in as ${userCredential.user?.displayName}'),
-              duration: const Duration(seconds: 2),
-              backgroundColor: Colors.green,
-            ),
-          );
-          
-          // Navigate to membership screen
-          Navigator.pushReplacement(
-            context,
-            MaterialPageRoute(builder: (context) => const GeneralMembershipScreen()),
-          );
-        }
-      }
-    } catch (e) {
-      // Handle specific errors
-      if (mounted) {
-        setState(() {
-          _isLoading = false;
-          _errorMessage = 'Failed to sign in with Google. Please try again.';
-        });
-        
-        // Error feedback
-        HapticFeedback.vibrate();
-      }
-    } finally {
-      if (mounted && _isLoading) {
-        setState(() {
-          _isLoading = false;
-        });
-      }
-    }
   }
 
   // Method to handle sign in with email and password
@@ -280,42 +197,43 @@ class _ExtratechOvalScreenState extends State<ExtratechOvalScreen> {
     });
 
     try {
-      // Sign out first to ensure clean state
-      try {
-        await _auth.signOut();
-        if (await _googleSignIn.isSignedIn()) {
-          await _googleSignIn.signOut();
-        }
-      } catch (signOutError) {
-        // Continue with sign in even if sign out fails
-      }
-      
       // Reset form data
       _resetAllFormData();
       
-      // Attempt sign in with email and password
+      // Get form values
       final email = _emailController.text.trim();
       final password = _passwordController.text;
       
-      final userCredential = await _auth.signInWithEmailAndPassword(
-        email: email,
-        password: password,
-      );
+      // Call the API to authenticate
+      final response = await AuthService.login(email, password);
       
-      // Save user info on successful login
-      if (userCredential.user != null) {
-        await SecureStorageService.saveUserEmail(email);
-        await SecureStorageService.saveToken(await userCredential.user?.getIdToken() ?? '');
+      // Extract token and user info from response
+      final token = response['token'] ?? '';
+      final userInfo = response['user']; // This might contain user details
+      
+      if (token.isNotEmpty) {
+        // Save token
+        await SecureStorageService.saveToken(token);
+        
+        // Save user email (either from response or input)
+        if (userInfo != null && userInfo is Map<String, dynamic>) {
+          // Save user info from response if available
+          final userEmail = userInfo['email'] ?? email;
+          await SecureStorageService.saveUserEmail(userEmail);
+          
+          // You can save additional user details here if needed
+          // e.g., name, id, role, etc.
+        } else {
+          // If no user info in response, save the input email
+          await SecureStorageService.saveUserEmail(email);
+        }
         
         // Handle "Remember Me"
         if (_rememberMe) {
           await SecureStorageService.saveUserPassword(password);
         } else {
           // Clear saved password if remember me is not checked
-          await SecureStorageService.clearCredentials();
-          // Save back the token and email
-          await SecureStorageService.saveToken(await userCredential.user?.getIdToken() ?? '');
-          await SecureStorageService.saveUserEmail(email);
+          await SecureStorageService.removeUserPassword();
         }
 
         if (mounted) {
@@ -331,54 +249,36 @@ class _ExtratechOvalScreenState extends State<ExtratechOvalScreen> {
             ),
           );
           
-          // Navigate to membership screen
+          // Navigate to general membership card screen and pass the response data
           Navigator.pushReplacement(
             context,
-            MaterialPageRoute(builder: (context) => const GeneralMembershipScreen()),
+            MaterialPageRoute(
+              builder: (context) => GeneralMembershipCardScreen(
+                initialData: response,
+              ),
+            ),
           );
         }
-      }
-    } on FirebaseAuthException catch (e) {
-      // Handle specific Firebase Auth errors with user-friendly messages
-      String errorMessage;
-      switch (e.code) {
-        case 'user-not-found':
-          errorMessage = 'No account found with this email';
-          break;
-        case 'wrong-password':
-          errorMessage = 'Incorrect password';
-          break;
-        case 'invalid-email':
-          errorMessage = 'Invalid email format';
-          break;
-        case 'user-disabled':
-          errorMessage = 'This account has been disabled';
-          break;
-        case 'too-many-requests':
-          errorMessage = 'Too many login attempts. Please try again later.';
-          break;
-        default:
-          errorMessage = 'Authentication failed. Please try again.';
-      }
-      
-      if (mounted) {
-        setState(() {
-          _isLoading = false;
-          _errorMessage = errorMessage;
-        });
-        
-        // Error feedback
-        HapticFeedback.vibrate();
+      } else {
+        throw Exception('Invalid response from server');
       }
     } catch (e) {
       if (mounted) {
         setState(() {
           _isLoading = false;
-          _errorMessage = 'An unexpected error occurred. Please try again.';
+          _errorMessage = e.toString().contains('Exception:') 
+              ? e.toString().split('Exception: ')[1] 
+              : 'Authentication failed. Please try again.';
         });
         
         // Error feedback
         HapticFeedback.vibrate();
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
       }
     }
   }
@@ -390,8 +290,8 @@ class _ExtratechOvalScreenState extends State<ExtratechOvalScreen> {
     );
   }
 
-  // Navigate to register screen
-  void _navigateToRegister() {
+  // Navigate to membership card screen for new registration
+  void _navigateToMembershipScreen() {
     Navigator.push(
       context,
       MaterialPageRoute(builder: (context) => const RegisterScreen()),
@@ -400,6 +300,34 @@ class _ExtratechOvalScreenState extends State<ExtratechOvalScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Show a loading screen while checking login status initially
+    if (!_hasCheckedLoginStatus) {
+      return Scaffold(
+        body: Container(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                Color(0xFFA1C7FF), // 0%
+                Color(0xFFC4DCFF), // 11%
+                Color(0xFFDBE7FE), // 23%
+                Color(0xFFFEF9FC), // 41%
+                Color(0xFFFFF4FB), // 74%
+                Color(0xFFFDE8F5), // 100%
+              ],
+              stops: [0.0, 0.11, 0.23, 0.41, 0.74, 1.0],
+            ),
+          ),
+          child: const Center(
+            child: CircularProgressIndicator(
+              color: Colors.white,
+            ),
+          ),
+        ),
+      );
+    }
+    
     // Get screen dimensions for responsive sizing
     final size = MediaQuery.of(context).size;
     final screenHeight = size.height;
@@ -410,192 +338,1258 @@ class _ExtratechOvalScreenState extends State<ExtratechOvalScreen> {
     final verticalSpacing = isSmallScreen ? 12.0 : 24.0;
     final logoHeight = isSmallScreen ? screenHeight * 0.12 : 140.0;
 
-    return GestureDetector(
-      // Dismiss keyboard when tapping outside
-      onTap: () => FocusScope.of(context).unfocus(),
-      child: Scaffold(
-        extendBodyBehindAppBar: true,
-        appBar: AppBar(
-          backgroundColor: Colors.transparent,
-          elevation: 0,
-          leading: IconButton(
-            icon: Icon(Icons.arrow_back, color: AppColors.primaryBlue),
-            onPressed: () => Navigator.pop(context),
-            tooltip: 'Back', // Added for accessibility
+    return WillPopScope(
+      onWillPop: () async {
+        Navigator.of(context).pop();
+        return false;
+      },
+      child: GestureDetector(
+        // Dismiss keyboard when tapping outside
+        onTap: () => FocusScope.of(context).unfocus(),
+        child: Scaffold(
+          extendBodyBehindAppBar: true,
+          appBar: AppBar(
+            backgroundColor: Colors.transparent,
+            elevation: 0,
+            leading: IconButton(
+              icon: Icon(Icons.arrow_back, color: AppColors.primaryBlue),
+              onPressed: () => Navigator.pop(context),
+              tooltip: 'Back', // Added for accessibility
+            ),
           ),
-        ),
-        body: Stack(
-          children: [
-            // Background gradient
-            Container(
-              width: double.infinity,
-              height: double.infinity,
-              decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    Color(0xFFA1C7FF), // 0%
-                    Color(0xFFC4DCFF), // 11%
-                    Color(0xFFDBE7FE), // 23%
-                    Color(0xFFFEF9FC), // 41%
-                    Color(0xFFFFF4FB), // 74%
-                    Color(0xFFFDE8F5), // 100%
-                  ],
-                  stops: [0.0, 0.11, 0.23, 0.41, 0.74, 1.0],
+          body: Stack(
+            children: [
+              // Background gradient
+              Container(
+                width: double.infinity,
+                height: double.infinity,
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Color(0xFFA1C7FF), // 0%
+                      Color(0xFFC4DCFF), // 11%
+                      Color(0xFFDBE7FE), // 23%
+                      Color(0xFFFEF9FC), // 41%
+                      Color(0xFFFFF4FB), // 74%
+                      Color(0xFFFDE8F5), // 100%
+                    ],
+                    stops: [0.0, 0.11, 0.23, 0.41, 0.74, 1.0],
+                  ),
                 ),
               ),
-            ),
-            
-            // Main content
-            SafeArea(
-              child: Form(
-                key: _formKey,
-                child: SingleChildScrollView(
-                  physics: const ClampingScrollPhysics(),
-                  keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: screenWidth * 0.06,
-                      vertical: screenHeight * 0.02,
-                    ),
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(
-                        minHeight: screenHeight - MediaQuery.of(context).padding.top - MediaQuery.of(context).padding.bottom,
+              
+              // Main content
+              SafeArea(
+                child: Form(
+                  key: _formKey,
+                  child: SingleChildScrollView(
+                    physics: const ClampingScrollPhysics(),
+                    keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: screenWidth * 0.06,
+                        vertical: screenHeight * 0.02,
                       ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          SizedBox(height: isSmallScreen ? 10 : screenHeight * 0.02),
-                          
-                          // Logo with semantic label for accessibility
-                          Semantics(
-                            label: 'Extratech Oval Logo',
-                            image: true,
-                            child: Image.asset(
-                              'assets/Oval Logo.png',
-                              width: screenWidth * 0.6,
-                              height: logoHeight,
-                              fit: BoxFit.contain,
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                          minHeight: screenHeight - MediaQuery.of(context).padding.top - MediaQuery.of(context).padding.bottom,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            SizedBox(height: isSmallScreen ? 10 : screenHeight * 0.02),
+                            
+                            // Logo with semantic label for accessibility
+                            Semantics(
+                              label: 'Extratech Oval Logo',
+                              image: true,
+                              child: Image.asset(
+                                'assets/Oval Logo.png',
+                                width: screenWidth * 0.6,
+                                height: logoHeight,
+                                fit: BoxFit.contain,
+                              ),
                             ),
-                          ),
-                          
-                          SizedBox(height: verticalSpacing),
-                          
-                          // Login message
-                          Text(
-                            'Please, login to continue.',
-                            style: TextStyle(
-                              color: AppColors.primaryBlue,
-                              fontSize: isSmallScreen ? 16 : 18,
-                              fontWeight: FontWeight.w500,
+                            
+                            SizedBox(height: verticalSpacing),
+                            
+                            // Login message
+                            Text(
+                              'Please, login to continue.',
+                              style: TextStyle(
+                                color: AppColors.primaryBlue,
+                                fontSize: isSmallScreen ? 16 : 18,
+                                fontWeight: FontWeight.w500,
+                              ),
                             ),
-                          ),
-                          
-                          SizedBox(height: verticalSpacing * 0.8),
-                          
-                          // Error message if present
-                          if (_errorMessage != null)
-                            LoginWidgets.buildErrorMessage(_errorMessage!),
-                          
-                          // Email/username field with validation
-                          LoginWidgets.buildTextFormField(
-                            controller: _emailController,
-                            focusNode: _emailFocusNode,
-                            hintText: 'Email or Username',
-                            prefixIcon: Icons.email_outlined,
-                            validator: _validateEmail,
-                            keyboardType: TextInputType.emailAddress,
-                            textInputAction: TextInputAction.next,
-                            onFieldSubmitted: (_) {
-                              FocusScope.of(context).requestFocus(_passwordFocusNode);
-                            },
-                          ),
-                          
-                          SizedBox(height: verticalSpacing * 0.6),
-                          
-                          // Password field with validation
-                          LoginWidgets.buildTextFormField(
-                            controller: _passwordController,
-                            focusNode: _passwordFocusNode,
-                            hintText: 'Password',
-                            prefixIcon: Icons.lock_outline,
-                            validator: _validatePassword,
-                            obscureText: _obscureText,
-                            toggleObscureText: true,
-                            onToggleObscureText: () {
-                              setState(() {
-                                _obscureText = !_obscureText;
-                              });
-                              HapticFeedback.selectionClick();
-                            },
-                            textInputAction: TextInputAction.done,
-                            onFieldSubmitted: (_) {
-                              FocusScope.of(context).unfocus();
-                            },
-                          ),
-                          
-                          SizedBox(height: verticalSpacing * 0.6),
-                          
-                          // Remember me & Forgot password
-                          LoginWidgets.buildRememberMeAndForgotPassword(
-                            rememberMe: _rememberMe,
-                            onRememberMeChanged: (value) {
-                              setState(() {
-                                _rememberMe = value ?? false;
-                              });
-                            },
-                            onForgotPasswordPressed: _handleForgotPassword,
-                            isSmallScreen: isSmallScreen,
-                          ),
-                          
-                          SizedBox(height: verticalSpacing),
-                          
-                          // Login button
-                          LoginWidgets.buildLoginButton(
-                            onPressed: _signInWithEmailPassword,
-                            isLoading: _isLoading,
-                          ),
-                          
-                          SizedBox(height: verticalSpacing),
-                          
-                          // Divider
-                          LoginWidgets.buildOrLoginWithDivider(),
-                          
-                          SizedBox(height: verticalSpacing),
-                          
-                          // Google login button
-                          LoginWidgets.buildGoogleLoginButton(
-                            onPressed: _signInWithGoogle,
-                            isLoading: _isLoading,
-                          ),
-                          
-                          SizedBox(height: verticalSpacing),
-                          
-                          // Register now
-                          LoginWidgets.buildRegisterNowText(
-                            onRegisterPressed: _navigateToRegister,
-                            isSmallScreen: isSmallScreen,
-                          ),
-                          
-                          SizedBox(height: verticalSpacing * 0.8),
-                        ],
+                            
+                            SizedBox(height: verticalSpacing * 0.8),
+                            
+                            // Error message if present
+                            if (_errorMessage != null)
+                              LoginWidgets.buildErrorMessage(_errorMessage!),
+                            
+                            // Email/username field with validation
+                            LoginWidgets.buildTextFormField(
+                              controller: _emailController,
+                              focusNode: _emailFocusNode,
+                              hintText: 'Email or Username',
+                              prefixIcon: Icons.email_outlined,
+                              validator: _validateEmail,
+                              keyboardType: TextInputType.emailAddress,
+                              textInputAction: TextInputAction.next,
+                              onFieldSubmitted: (_) {
+                                FocusScope.of(context).requestFocus(_passwordFocusNode);
+                              },
+                            ),
+                            
+                            SizedBox(height: verticalSpacing * 0.6),
+                            
+                            // Password field with validation - Fixed keyboard submission
+                            LoginWidgets.buildTextFormField(
+                              controller: _passwordController,
+                              focusNode: _passwordFocusNode,
+                              hintText: 'Password',
+                              prefixIcon: Icons.lock_outline,
+                              validator: _validatePassword,
+                              obscureText: _obscureText,
+                              toggleObscureText: true,
+                              onToggleObscureText: () {
+                                setState(() {
+                                  _obscureText = !_obscureText;
+                                });
+                                HapticFeedback.selectionClick();
+                              },
+                              textInputAction: TextInputAction.done,
+                              onFieldSubmitted: (_) {
+                                // Just unfocus the field, don't trigger login
+                                FocusScope.of(context).unfocus();
+                              },
+                            ),
+                            
+                            SizedBox(height: verticalSpacing * 0.6),
+                            
+                            // Remember me & Forgot password
+                            LoginWidgets.buildRememberMeAndForgotPassword(
+                              rememberMe: _rememberMe,
+                              onRememberMeChanged: (value) {
+                                setState(() {
+                                  _rememberMe = value ?? false;
+                                });
+                              },
+                              onForgotPasswordPressed: _handleForgotPassword,
+                              isSmallScreen: isSmallScreen,
+                            ),
+                            
+                            SizedBox(height: verticalSpacing),
+                            
+                            // Login button
+                            LoginWidgets.buildLoginButton(
+                              onPressed: _signInWithEmailPassword,
+                              isLoading: _isLoading,
+                            ),
+                            
+                            SizedBox(height: verticalSpacing),
+                            
+                            SizedBox(height: verticalSpacing * 0.5),
+                            
+                            // Register now - modified to navigate to membership screen
+                            LoginWidgets.buildRegisterNowText(
+                              onRegisterPressed: _navigateToMembershipScreen,
+                              isSmallScreen: isSmallScreen,
+                            ),
+                            
+                            SizedBox(height: verticalSpacing * 0.8),
+                          ],
+                        ),
                       ),
                     ),
                   ),
                 ),
               ),
-            ),
-            
-            // Loading overlay
-            if (_isLoading)
-              LoginWidgets.buildLoadingOverlay(),
-          ],
+              
+              // Loading overlay
+              if (_isLoading)
+                LoginWidgets.buildLoadingOverlay(),
+            ],
+          ),
         ),
       ),
     );
   }
 }
+
+
+
+
+
+
+
+
+
+
+
+// import 'package:flutter/material.dart';
+// import 'package:flutter/services.dart';
+// import 'package:ems/core/app_colors.dart';
+// import 'package:ems/screens/extratech-oval/membership/membership_card_oval_screen.dart';
+// import 'package:ems/services/secure_storage_service.dart';
+// import 'package:flutter_riverpod/flutter_riverpod.dart';
+// import 'package:ems/Providers/Extratech_oval/membership_oval_providers.dart';
+// import 'package:ems/widgets/Extratech 0val/login_widget.dart';
+
+
+// class ExtratechOvalScreen extends StatefulWidget {
+//   const ExtratechOvalScreen({Key? key}) : super(key: key);
+
+//   @override
+//   State<ExtratechOvalScreen> createState() => _ExtratechOvalScreenState();
+// }
+
+// class _ExtratechOvalScreenState extends State<ExtratechOvalScreen> {
+//   // Form and validation
+//   final _formKey = GlobalKey<FormState>();
+//   final _emailController = TextEditingController();
+//   final _passwordController = TextEditingController();
+//   final _emailFocusNode = FocusNode();
+//   final _passwordFocusNode = FocusNode();
+  
+//   // State variables
+//   bool _rememberMe = false;
+//   bool _obscureText = true;
+//   bool _isLoading = false;
+//   String? _errorMessage;
+
+//   @override
+//   void initState() {
+//     super.initState();
+//     _checkLoginStatus();
+//     _loadSavedCredentials();
+    
+//     // Set status bar settings
+//     SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
+//       statusBarColor: Colors.transparent,
+//       statusBarIconBrightness: Brightness.dark,
+//     ));
+//   }
+
+//   @override
+//   void dispose() {
+//     _emailController.dispose();
+//     _passwordController.dispose();
+//     _emailFocusNode.dispose();
+//     _passwordFocusNode.dispose();
+//     super.dispose();
+//   }
+
+//   // Load saved credentials if "Remember Me" was checked previously
+//   Future<void> _loadSavedCredentials() async {
+//     try {
+//       final email = await SecureStorageService.getUserEmail();
+//       final password = await SecureStorageService.getUserPassword();
+      
+//       if (email != null && password != null && mounted) {
+//         setState(() {
+//           _emailController.text = email;
+//           _passwordController.text = password;
+//           _rememberMe = true;
+//         });
+//       }
+//     } catch (e) {
+//       // Silently handle errors without disrupting the UI
+//     }
+//   }
+
+//   // Check if the user is already logged in
+//   Future<void> _checkLoginStatus() async {
+//     setState(() {
+//       _isLoading = true;
+//       _errorMessage = null;
+//     });
+    
+//     try {
+//       final token = await SecureStorageService.getToken();
+      
+//       // Reset form data for clean state
+//       _resetAllFormData();
+      
+//       // If user is logged in, navigate to membership card screen
+//       if (token != null && mounted) {
+//         // Add a slight delay to allow the UI to render before navigation
+//         Future.delayed(const Duration(milliseconds: 300), () {
+//           if (mounted) {
+//             Navigator.pushReplacement(
+//               context,
+//               MaterialPageRoute(builder: (context) => const GeneralMembershipScreen()),
+//             );
+//           }
+//         });
+//       }
+//     } catch (e) {
+//       // Handle error silently
+//     } finally {
+//       if (mounted) {
+//         setState(() {
+//           _isLoading = false;
+//         });
+//       }
+//     }
+//   }
+
+//   // Reset all form data for clean login/logout experience
+//   void _resetAllFormData() {
+//     try {
+//       final container = ProviderContainer();
+      
+//       // Reset personal details
+//       container.read(firstNameProvider.notifier).state = '';
+//       container.read(middleNameProvider.notifier).state = '';
+//       container.read(lastNameProvider.notifier).state = '';
+//       container.read(dobProvider.notifier).state = '';
+//       container.read(emailProvider.notifier).state = '';
+//       container.read(phoneProvider.notifier).state = '';
+//       container.read(addressProvider.notifier).state = '';
+//       container.read(selectedCountryIdProvider.notifier).state = null;
+//       container.read(selectedStateIdProvider.notifier).state = null;
+//       container.read(selectedGeneralMembershipTypeProvider.notifier).state = null;
+//       container.read(generalPaidAmountProvider.notifier).state = '';
+      
+//       // Reset uploaded files
+//       container.read(photoProvider.notifier).state = null;
+//       container.read(generalPaymentSlipProvider.notifier).state = null;
+//       container.read(citizenshipFrontProvider.notifier).state = null;
+//       container.read(citizenshipBackProvider.notifier).state = null;
+//       container.read(commentsProvider.notifier).state = '';
+//     } catch (e) {
+//       // Silently handle any errors in form reset
+//     }
+//   }
+
+//   // Email validation with proper error message
+//   String? _validateEmail(String? value) {
+//     if (value == null || value.isEmpty) {
+//       return 'Email is required';
+//     }
+    
+//     // Basic email pattern validation
+//     final emailRegex = RegExp(r'^[^@]+@[^@]+\.[^@]+');
+//     if (!emailRegex.hasMatch(value)) {
+//       return 'Please enter a valid email address';
+//     }
+    
+//     return null;
+//   }
+  
+//   // Password validation
+//   String? _validatePassword(String? value) {
+//     if (value == null || value.isEmpty) {
+//       return 'Password is required';
+//     }
+    
+//     if (value.length < 6) {
+//       return 'Password must be at least 6 characters';
+//     }
+    
+//     return null;
+//   }
+
+//   // Method to handle sign in with email and password
+//   // Currently using a placeholder implementation that will be replaced with actual backend integration
+//   Future<void> _signInWithEmailPassword() async {
+//     // Validate form first
+//     if (!_formKey.currentState!.validate()) {
+//       HapticFeedback.vibrate(); // Haptic feedback for validation failure
+//       return;
+//     }
+    
+//     // Dismiss keyboard and clear focus
+//     FocusScope.of(context).unfocus();
+
+//     setState(() {
+//       _isLoading = true;
+//       _errorMessage = null;
+//     });
+
+//     try {
+//       // Reset form data
+//       _resetAllFormData();
+      
+//       // Get form values
+//       final email = _emailController.text.trim();
+//       final password = _passwordController.text;
+      
+//       // TODO: Replace with actual backend authentication
+//       // This is a placeholder implementation
+//       await Future.delayed(const Duration(seconds: 1)); // Simulating network request
+      
+//       // Save user info on successful login
+//       await SecureStorageService.saveUserEmail(email);
+//       await SecureStorageService.saveToken("placeholder-token");
+      
+//       // Handle "Remember Me"
+//       if (_rememberMe) {
+//         await SecureStorageService.saveUserPassword(password);
+//       } else {
+//         // Clear saved password if remember me is not checked
+//         await SecureStorageService.removeUserPassword();
+//       }
+
+//       if (mounted) {
+//         // Success feedback
+//         HapticFeedback.lightImpact();
+        
+//         // Show brief success message
+//         ScaffoldMessenger.of(context).showSnackBar(
+//           const SnackBar(
+//             content: Text('Signed in successfully'),
+//             duration: Duration(seconds: 2),
+//             backgroundColor: Colors.green,
+//           ),
+//         );
+        
+//         // Navigate to membership screen
+//         Navigator.pushReplacement(
+//           context,
+//           MaterialPageRoute(builder: (context) => const GeneralMembershipScreen()),
+//         );
+//       }
+//     } catch (e) {
+//       if (mounted) {
+//         setState(() {
+//           _isLoading = false;
+//           _errorMessage = 'Authentication failed. Please try again.';
+//         });
+        
+//         // Error feedback
+//         HapticFeedback.vibrate();
+//       }
+//     } finally {
+//       if (mounted) {
+//         setState(() {
+//           _isLoading = false;
+//         });
+//       }
+//     }
+//   }
+
+//   // Handle "Forgot Password" tap
+//   void _handleForgotPassword() {
+//     ScaffoldMessenger.of(context).showSnackBar(
+//       const SnackBar(content: Text('Forgot password feature coming soon')),
+//     );
+//   }
+
+//   // Navigate to membership card screen for new registration
+//   void _navigateToMembershipScreen() {
+//     Navigator.push(
+//       context,
+//       MaterialPageRoute(builder: (context) => const GeneralMembershipScreen()),
+//     );
+//   }
+
+//   @override
+//   Widget build(BuildContext context) {
+//     // Get screen dimensions for responsive sizing
+//     final size = MediaQuery.of(context).size;
+//     final screenHeight = size.height;
+//     final screenWidth = size.width;
+    
+//     // Calculate responsive sizes
+//     final isSmallScreen = screenHeight < 700;
+//     final verticalSpacing = isSmallScreen ? 12.0 : 24.0;
+//     final logoHeight = isSmallScreen ? screenHeight * 0.12 : 140.0;
+
+//     return GestureDetector(
+//       // Dismiss keyboard when tapping outside
+//       onTap: () => FocusScope.of(context).unfocus(),
+//       child: Scaffold(
+//         extendBodyBehindAppBar: true,
+//         appBar: AppBar(
+//           backgroundColor: Colors.transparent,
+//           elevation: 0,
+//           leading: IconButton(
+//             icon: Icon(Icons.arrow_back, color: AppColors.primaryBlue),
+//             onPressed: () => Navigator.pop(context),
+//             tooltip: 'Back', // Added for accessibility
+//           ),
+//         ),
+//         body: Stack(
+//           children: [
+//             // Background gradient
+//             Container(
+//               width: double.infinity,
+//               height: double.infinity,
+//               decoration: const BoxDecoration(
+//                 gradient: LinearGradient(
+//                   begin: Alignment.topCenter,
+//                   end: Alignment.bottomCenter,
+//                   colors: [
+//                     Color(0xFFA1C7FF), // 0%
+//                     Color(0xFFC4DCFF), // 11%
+//                     Color(0xFFDBE7FE), // 23%
+//                     Color(0xFFFEF9FC), // 41%
+//                     Color(0xFFFFF4FB), // 74%
+//                     Color(0xFFFDE8F5), // 100%
+//                   ],
+//                   stops: [0.0, 0.11, 0.23, 0.41, 0.74, 1.0],
+//                 ),
+//               ),
+//             ),
+            
+//             // Main content
+//             SafeArea(
+//               child: Form(
+//                 key: _formKey,
+//                 child: SingleChildScrollView(
+//                   physics: const ClampingScrollPhysics(),
+//                   keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+//                   child: Padding(
+//                     padding: EdgeInsets.symmetric(
+//                       horizontal: screenWidth * 0.06,
+//                       vertical: screenHeight * 0.02,
+//                     ),
+//                     child: ConstrainedBox(
+//                       constraints: BoxConstraints(
+//                         minHeight: screenHeight - MediaQuery.of(context).padding.top - MediaQuery.of(context).padding.bottom,
+//                       ),
+//                       child: Column(
+//                         crossAxisAlignment: CrossAxisAlignment.center,
+//                         children: [
+//                           SizedBox(height: isSmallScreen ? 10 : screenHeight * 0.02),
+                          
+//                           // Logo with semantic label for accessibility
+//                           Semantics(
+//                             label: 'Extratech Oval Logo',
+//                             image: true,
+//                             child: Image.asset(
+//                               'assets/Oval Logo.png',
+//                               width: screenWidth * 0.6,
+//                               height: logoHeight,
+//                               fit: BoxFit.contain,
+//                             ),
+//                           ),
+                          
+//                           SizedBox(height: verticalSpacing),
+                          
+//                           // Login message
+//                           Text(
+//                             'Please, login to continue.',
+//                             style: TextStyle(
+//                               color: AppColors.primaryBlue,
+//                               fontSize: isSmallScreen ? 16 : 18,
+//                               fontWeight: FontWeight.w500,
+//                             ),
+//                           ),
+                          
+//                           SizedBox(height: verticalSpacing * 0.8),
+                          
+//                           // Error message if present
+//                           if (_errorMessage != null)
+//                             LoginWidgets.buildErrorMessage(_errorMessage!),
+                          
+//                           // Email/username field with validation
+//                           LoginWidgets.buildTextFormField(
+//                             controller: _emailController,
+//                             focusNode: _emailFocusNode,
+//                             hintText: 'Email or Username',
+//                             prefixIcon: Icons.email_outlined,
+//                             validator: _validateEmail,
+//                             keyboardType: TextInputType.emailAddress,
+//                             textInputAction: TextInputAction.next,
+//                             onFieldSubmitted: (_) {
+//                               FocusScope.of(context).requestFocus(_passwordFocusNode);
+//                             },
+//                           ),
+                          
+//                           SizedBox(height: verticalSpacing * 0.6),
+                          
+//                           // Password field with validation
+//                           LoginWidgets.buildTextFormField(
+//                             controller: _passwordController,
+//                             focusNode: _passwordFocusNode,
+//                             hintText: 'Password',
+//                             prefixIcon: Icons.lock_outline,
+//                             validator: _validatePassword,
+//                             obscureText: _obscureText,
+//                             toggleObscureText: true,
+//                             onToggleObscureText: () {
+//                               setState(() {
+//                                 _obscureText = !_obscureText;
+//                               });
+//                               HapticFeedback.selectionClick();
+//                             },
+//                             textInputAction: TextInputAction.done,
+//                             onFieldSubmitted: (_) {
+//                               FocusScope.of(context).unfocus();
+//                             },
+//                           ),
+                          
+//                           SizedBox(height: verticalSpacing * 0.6),
+                          
+//                           // Remember me & Forgot password
+//                           LoginWidgets.buildRememberMeAndForgotPassword(
+//                             rememberMe: _rememberMe,
+//                             onRememberMeChanged: (value) {
+//                               setState(() {
+//                                 _rememberMe = value ?? false;
+//                               });
+//                             },
+//                             onForgotPasswordPressed: _handleForgotPassword,
+//                             isSmallScreen: isSmallScreen,
+//                           ),
+                          
+//                           SizedBox(height: verticalSpacing),
+                          
+//                           // Login button
+//                           LoginWidgets.buildLoginButton(
+//                             onPressed: _signInWithEmailPassword,
+//                             isLoading: _isLoading,
+//                           ),
+                          
+//                           SizedBox(height: verticalSpacing),
+                          
+//                           // Modified register now section (removed divider and Google login)
+//                           SizedBox(height: verticalSpacing * 0.5),
+                          
+//                           // Register now - modified to navigate to membership screen
+//                           LoginWidgets.buildRegisterNowText(
+//                             onRegisterPressed: _navigateToMembershipScreen,
+//                             isSmallScreen: isSmallScreen,
+//                           ),
+                          
+//                           SizedBox(height: verticalSpacing * 0.8),
+//                         ],
+//                       ),
+//                     ),
+//                   ),
+//                 ),
+//               ),
+//             ),
+            
+//             // Loading overlay
+//             if (_isLoading)
+//               LoginWidgets.buildLoadingOverlay(),
+//           ],
+//         ),
+//       ),
+//     );
+//   }
+// }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+// import 'package:flutter/material.dart';
+// import 'package:flutter/services.dart';
+// import 'package:ems/core/app_colors.dart';
+// import 'package:firebase_auth/firebase_auth.dart';
+// import 'package:google_sign_in/google_sign_in.dart';
+// import 'package:ems/screens/extratech-oval/membership/membership_card_oval_screen.dart';
+// import 'package:ems/services/secure_storage_service.dart';
+// import 'package:flutter_riverpod/flutter_riverpod.dart';
+// import 'package:ems/Providers/Extratech_oval/membership_oval_providers.dart';
+// import 'package:ems/screens/extratech-oval/login/register_screen.dart';
+// import 'package:ems/widgets/Extratech 0val/login_widget.dart';
+
+
+// class ExtratechOvalScreen extends StatefulWidget {
+//   const ExtratechOvalScreen({Key? key}) : super(key: key);
+
+//   @override
+//   State<ExtratechOvalScreen> createState() => _ExtratechOvalScreenState();
+// }
+
+// class _ExtratechOvalScreenState extends State<ExtratechOvalScreen> {
+//   // Form and validation
+//   final _formKey = GlobalKey<FormState>();
+//   final _emailController = TextEditingController();
+//   final _passwordController = TextEditingController();
+//   final _emailFocusNode = FocusNode();
+//   final _passwordFocusNode = FocusNode();
+  
+//   // State variables
+//   bool _rememberMe = false;
+//   bool _obscureText = true;
+//   bool _isLoading = false;
+//   String? _errorMessage;
+  
+//   // Authentication instances
+//   final FirebaseAuth _auth = FirebaseAuth.instance;
+//   final GoogleSignIn _googleSignIn = GoogleSignIn();
+
+//   @override
+//   void initState() {
+//     super.initState();
+//     _checkLoginStatus();
+//     _loadSavedCredentials();
+    
+//     // Set status bar settings
+//     SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
+//       statusBarColor: Colors.transparent,
+//       statusBarIconBrightness: Brightness.dark,
+//     ));
+//   }
+
+//   @override
+//   void dispose() {
+//     _emailController.dispose();
+//     _passwordController.dispose();
+//     _emailFocusNode.dispose();
+//     _passwordFocusNode.dispose();
+//     super.dispose();
+//   }
+
+//   // Load saved credentials if "Remember Me" was checked previously
+//   Future<void> _loadSavedCredentials() async {
+//     try {
+//       final email = await SecureStorageService.getUserEmail();
+//       final password = await SecureStorageService.getUserPassword();
+      
+//       if (email != null && password != null && mounted) {
+//         setState(() {
+//           _emailController.text = email;
+//           _passwordController.text = password;
+//           _rememberMe = true;
+//         });
+//       }
+//     } catch (e) {
+//       // Silently handle errors without disrupting the UI
+//     }
+//   }
+
+//   // Check if the user is already logged in
+//   Future<void> _checkLoginStatus() async {
+//     setState(() {
+//       _isLoading = true;
+//       _errorMessage = null;
+//     });
+    
+//     try {
+//       final token = await SecureStorageService.getToken();
+//       final currentUser = _auth.currentUser;
+      
+//       // Reset form data for clean state
+//       _resetAllFormData();
+      
+//       // If user is logged in, navigate to membership card screen
+//       if (token != null && currentUser != null && mounted) {
+//         await SecureStorageService.saveUserEmail(currentUser.email ?? '');
+        
+//         // Add a slight delay to allow the UI to render before navigation
+//         Future.delayed(const Duration(milliseconds: 300), () {
+//           if (mounted) {
+//             Navigator.pushReplacement(
+//               context,
+//               MaterialPageRoute(builder: (context) => const GeneralMembershipScreen()),
+//             );
+//           }
+//         });
+//       }
+//     } catch (e) {
+//       // Handle error silently
+//     } finally {
+//       if (mounted) {
+//         setState(() {
+//           _isLoading = false;
+//         });
+//       }
+//     }
+//   }
+
+//   // Reset all form data for clean login/logout experience
+//   void _resetAllFormData() {
+//     try {
+//       final container = ProviderContainer();
+      
+//       // Reset personal details
+//       container.read(firstNameProvider.notifier).state = '';
+//       container.read(middleNameProvider.notifier).state = '';
+//       container.read(lastNameProvider.notifier).state = '';
+//       container.read(dobProvider.notifier).state = '';
+//       container.read(emailProvider.notifier).state = '';
+//       container.read(phoneProvider.notifier).state = '';
+//       container.read(addressProvider.notifier).state = '';
+//       container.read(selectedCountryIdProvider.notifier).state = null;
+//       container.read(selectedStateIdProvider.notifier).state = null;
+//       container.read(selectedGeneralMembershipTypeProvider.notifier).state = null;
+//       container.read(generalPaidAmountProvider.notifier).state = '';
+      
+//       // Reset uploaded files
+//       container.read(photoProvider.notifier).state = null;
+//       container.read(generalPaymentSlipProvider.notifier).state = null;
+//       container.read(citizenshipFrontProvider.notifier).state = null;
+//       container.read(citizenshipBackProvider.notifier).state = null;
+//       container.read(commentsProvider.notifier).state = '';
+//     } catch (e) {
+//       // Silently handle any errors in form reset
+//     }
+//   }
+
+//   // Email validation with proper error message
+//   String? _validateEmail(String? value) {
+//     if (value == null || value.isEmpty) {
+//       return 'Email is required';
+//     }
+    
+//     // Basic email pattern validation
+//     final emailRegex = RegExp(r'^[^@]+@[^@]+\.[^@]+');
+//     if (!emailRegex.hasMatch(value)) {
+//       return 'Please enter a valid email address';
+//     }
+    
+//     return null;
+//   }
+  
+//   // Password validation
+//   String? _validatePassword(String? value) {
+//     if (value == null || value.isEmpty) {
+//       return 'Password is required';
+//     }
+    
+//     if (value.length < 6) {
+//       return 'Password must be at least 6 characters';
+//     }
+    
+//     return null;
+//   }
+
+//   // Method to handle sign in with Google
+//   Future<void> _signInWithGoogle() async {
+//     // Dismiss keyboard and clear focus
+//     FocusScope.of(context).unfocus();
+    
+//     setState(() {
+//       _isLoading = true;
+//       _errorMessage = null;
+//     });
+
+//     try {
+//       // Sign out first to ensure clean state
+//       try {
+//         await _googleSignIn.signOut();
+//         await _auth.signOut();
+//       } catch (signOutError) {
+//         // Continue with sign in even if sign out fails
+//       }
+      
+//       // Reset form data
+//       _resetAllFormData();
+      
+//       // Attempt Google sign-in
+//       final GoogleSignInAccount? googleUser = await _googleSignIn.signIn();
+      
+//       // Handle user cancellation
+//       if (googleUser == null) {
+//         if (mounted) {
+//           setState(() {
+//             _isLoading = false;
+//           });
+//         }
+//         return;
+//       }
+
+//       // Get authentication credentials
+//       final GoogleSignInAuthentication googleAuth = await googleUser.authentication;
+//       final credential = GoogleAuthProvider.credential(
+//         accessToken: googleAuth.accessToken,
+//         idToken: googleAuth.idToken,
+//       );
+
+//       // Sign in to Firebase with the Google credentials
+//       final userCredential = await _auth.signInWithCredential(credential);
+      
+//       if (userCredential.user != null) {
+//         // Save user info to secure storage
+//         await SecureStorageService.saveUserEmail(userCredential.user?.email ?? '');
+//         await SecureStorageService.saveToken(await userCredential.user?.getIdToken() ?? '');
+        
+//         if (mounted) {
+//           // Success feedback
+//           HapticFeedback.lightImpact();
+          
+//           // Show brief success message
+//           ScaffoldMessenger.of(context).showSnackBar(
+//             SnackBar(
+//               content: Text('Signed in as ${userCredential.user?.displayName}'),
+//               duration: const Duration(seconds: 2),
+//               backgroundColor: Colors.green,
+//             ),
+//           );
+          
+//           // Navigate to membership screen
+//           Navigator.pushReplacement(
+//             context,
+//             MaterialPageRoute(builder: (context) => const GeneralMembershipScreen()),
+//           );
+//         }
+//       }
+//     } catch (e) {
+//       // Handle specific errors
+//       if (mounted) {
+//         setState(() {
+//           _isLoading = false;
+//           _errorMessage = 'Failed to sign in with Google. Please try again.';
+//         });
+        
+//         // Error feedback
+//         HapticFeedback.vibrate();
+//       }
+//     } finally {
+//       if (mounted && _isLoading) {
+//         setState(() {
+//           _isLoading = false;
+//         });
+//       }
+//     }
+//   }
+
+//   // Method to handle sign in with email and password
+//   Future<void> _signInWithEmailPassword() async {
+//     // Validate form first
+//     if (!_formKey.currentState!.validate()) {
+//       HapticFeedback.vibrate(); // Haptic feedback for validation failure
+//       return;
+//     }
+    
+//     // Dismiss keyboard and clear focus
+//     FocusScope.of(context).unfocus();
+
+//     setState(() {
+//       _isLoading = true;
+//       _errorMessage = null;
+//     });
+
+//     try {
+//       // Sign out first to ensure clean state
+//       try {
+//         await _auth.signOut();
+//         if (await _googleSignIn.isSignedIn()) {
+//           await _googleSignIn.signOut();
+//         }
+//       } catch (signOutError) {
+//         // Continue with sign in even if sign out fails
+//       }
+      
+//       // Reset form data
+//       _resetAllFormData();
+      
+//       // Attempt sign in with email and password
+//       final email = _emailController.text.trim();
+//       final password = _passwordController.text;
+      
+//       final userCredential = await _auth.signInWithEmailAndPassword(
+//         email: email,
+//         password: password,
+//       );
+      
+//       // Save user info on successful login
+//       if (userCredential.user != null) {
+//         await SecureStorageService.saveUserEmail(email);
+//         await SecureStorageService.saveToken(await userCredential.user?.getIdToken() ?? '');
+        
+//         // Handle "Remember Me"
+//         if (_rememberMe) {
+//           await SecureStorageService.saveUserPassword(password);
+//         } else {
+//           // Clear saved password if remember me is not checked
+//           await SecureStorageService.clearCredentials();
+//           // Save back the token and email
+//           await SecureStorageService.saveToken(await userCredential.user?.getIdToken() ?? '');
+//           await SecureStorageService.saveUserEmail(email);
+//         }
+
+//         if (mounted) {
+//           // Success feedback
+//           HapticFeedback.lightImpact();
+          
+//           // Show brief success message
+//           ScaffoldMessenger.of(context).showSnackBar(
+//             const SnackBar(
+//               content: Text('Signed in successfully'),
+//               duration: Duration(seconds: 2),
+//               backgroundColor: Colors.green,
+//             ),
+//           );
+          
+//           // Navigate to membership screen
+//           Navigator.pushReplacement(
+//             context,
+//             MaterialPageRoute(builder: (context) => const GeneralMembershipScreen()),
+//           );
+//         }
+//       }
+//     } on FirebaseAuthException catch (e) {
+//       // Handle specific Firebase Auth errors with user-friendly messages
+//       String errorMessage;
+//       switch (e.code) {
+//         case 'user-not-found':
+//           errorMessage = 'No account found with this email';
+//           break;
+//         case 'wrong-password':
+//           errorMessage = 'Incorrect password';
+//           break;
+//         case 'invalid-email':
+//           errorMessage = 'Invalid email format';
+//           break;
+//         case 'user-disabled':
+//           errorMessage = 'This account has been disabled';
+//           break;
+//         case 'too-many-requests':
+//           errorMessage = 'Too many login attempts. Please try again later.';
+//           break;
+//         default:
+//           errorMessage = 'Authentication failed. Please try again.';
+//       }
+      
+//       if (mounted) {
+//         setState(() {
+//           _isLoading = false;
+//           _errorMessage = errorMessage;
+//         });
+        
+//         // Error feedback
+//         HapticFeedback.vibrate();
+//       }
+//     } catch (e) {
+//       if (mounted) {
+//         setState(() {
+//           _isLoading = false;
+//           _errorMessage = 'An unexpected error occurred. Please try again.';
+//         });
+        
+//         // Error feedback
+//         HapticFeedback.vibrate();
+//       }
+//     }
+//   }
+
+//   // Handle "Forgot Password" tap
+//   void _handleForgotPassword() {
+//     ScaffoldMessenger.of(context).showSnackBar(
+//       const SnackBar(content: Text('Forgot password feature coming soon')),
+//     );
+//   }
+
+//   // Navigate to register screen
+//   void _navigateToRegister() {
+//     Navigator.push(
+//       context,
+//       MaterialPageRoute(builder: (context) => const RegisterScreen()),
+//     );
+//   }
+
+//   @override
+//   Widget build(BuildContext context) {
+//     // Get screen dimensions for responsive sizing
+//     final size = MediaQuery.of(context).size;
+//     final screenHeight = size.height;
+//     final screenWidth = size.width;
+    
+//     // Calculate responsive sizes
+//     final isSmallScreen = screenHeight < 700;
+//     final verticalSpacing = isSmallScreen ? 12.0 : 24.0;
+//     final logoHeight = isSmallScreen ? screenHeight * 0.12 : 140.0;
+
+//     return GestureDetector(
+//       // Dismiss keyboard when tapping outside
+//       onTap: () => FocusScope.of(context).unfocus(),
+//       child: Scaffold(
+//         extendBodyBehindAppBar: true,
+//         appBar: AppBar(
+//           backgroundColor: Colors.transparent,
+//           elevation: 0,
+//           leading: IconButton(
+//             icon: Icon(Icons.arrow_back, color: AppColors.primaryBlue),
+//             onPressed: () => Navigator.pop(context),
+//             tooltip: 'Back', // Added for accessibility
+//           ),
+//         ),
+//         body: Stack(
+//           children: [
+//             // Background gradient
+//             Container(
+//               width: double.infinity,
+//               height: double.infinity,
+//               decoration: const BoxDecoration(
+//                 gradient: LinearGradient(
+//                   begin: Alignment.topCenter,
+//                   end: Alignment.bottomCenter,
+//                   colors: [
+//                     Color(0xFFA1C7FF), // 0%
+//                     Color(0xFFC4DCFF), // 11%
+//                     Color(0xFFDBE7FE), // 23%
+//                     Color(0xFFFEF9FC), // 41%
+//                     Color(0xFFFFF4FB), // 74%
+//                     Color(0xFFFDE8F5), // 100%
+//                   ],
+//                   stops: [0.0, 0.11, 0.23, 0.41, 0.74, 1.0],
+//                 ),
+//               ),
+//             ),
+            
+//             // Main content
+//             SafeArea(
+//               child: Form(
+//                 key: _formKey,
+//                 child: SingleChildScrollView(
+//                   physics: const ClampingScrollPhysics(),
+//                   keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+//                   child: Padding(
+//                     padding: EdgeInsets.symmetric(
+//                       horizontal: screenWidth * 0.06,
+//                       vertical: screenHeight * 0.02,
+//                     ),
+//                     child: ConstrainedBox(
+//                       constraints: BoxConstraints(
+//                         minHeight: screenHeight - MediaQuery.of(context).padding.top - MediaQuery.of(context).padding.bottom,
+//                       ),
+//                       child: Column(
+//                         crossAxisAlignment: CrossAxisAlignment.center,
+//                         children: [
+//                           SizedBox(height: isSmallScreen ? 10 : screenHeight * 0.02),
+                          
+//                           // Logo with semantic label for accessibility
+//                           Semantics(
+//                             label: 'Extratech Oval Logo',
+//                             image: true,
+//                             child: Image.asset(
+//                               'assets/Oval Logo.png',
+//                               width: screenWidth * 0.6,
+//                               height: logoHeight,
+//                               fit: BoxFit.contain,
+//                             ),
+//                           ),
+                          
+//                           SizedBox(height: verticalSpacing),
+                          
+//                           // Login message
+//                           Text(
+//                             'Please, login to continue.',
+//                             style: TextStyle(
+//                               color: AppColors.primaryBlue,
+//                               fontSize: isSmallScreen ? 16 : 18,
+//                               fontWeight: FontWeight.w500,
+//                             ),
+//                           ),
+                          
+//                           SizedBox(height: verticalSpacing * 0.8),
+                          
+//                           // Error message if present
+//                           if (_errorMessage != null)
+//                             LoginWidgets.buildErrorMessage(_errorMessage!),
+                          
+//                           // Email/username field with validation
+//                           LoginWidgets.buildTextFormField(
+//                             controller: _emailController,
+//                             focusNode: _emailFocusNode,
+//                             hintText: 'Email or Username',
+//                             prefixIcon: Icons.email_outlined,
+//                             validator: _validateEmail,
+//                             keyboardType: TextInputType.emailAddress,
+//                             textInputAction: TextInputAction.next,
+//                             onFieldSubmitted: (_) {
+//                               FocusScope.of(context).requestFocus(_passwordFocusNode);
+//                             },
+//                           ),
+                          
+//                           SizedBox(height: verticalSpacing * 0.6),
+                          
+//                           // Password field with validation
+//                           LoginWidgets.buildTextFormField(
+//                             controller: _passwordController,
+//                             focusNode: _passwordFocusNode,
+//                             hintText: 'Password',
+//                             prefixIcon: Icons.lock_outline,
+//                             validator: _validatePassword,
+//                             obscureText: _obscureText,
+//                             toggleObscureText: true,
+//                             onToggleObscureText: () {
+//                               setState(() {
+//                                 _obscureText = !_obscureText;
+//                               });
+//                               HapticFeedback.selectionClick();
+//                             },
+//                             textInputAction: TextInputAction.done,
+//                             onFieldSubmitted: (_) {
+//                               FocusScope.of(context).unfocus();
+//                             },
+//                           ),
+                          
+//                           SizedBox(height: verticalSpacing * 0.6),
+                          
+//                           // Remember me & Forgot password
+//                           LoginWidgets.buildRememberMeAndForgotPassword(
+//                             rememberMe: _rememberMe,
+//                             onRememberMeChanged: (value) {
+//                               setState(() {
+//                                 _rememberMe = value ?? false;
+//                               });
+//                             },
+//                             onForgotPasswordPressed: _handleForgotPassword,
+//                             isSmallScreen: isSmallScreen,
+//                           ),
+                          
+//                           SizedBox(height: verticalSpacing),
+                          
+//                           // Login button
+//                           LoginWidgets.buildLoginButton(
+//                             onPressed: _signInWithEmailPassword,
+//                             isLoading: _isLoading,
+//                           ),
+                          
+//                           SizedBox(height: verticalSpacing),
+                          
+//                           // Divider
+//                           LoginWidgets.buildOrLoginWithDivider(),
+                          
+//                           SizedBox(height: verticalSpacing),
+                          
+//                           // Google login button
+//                           LoginWidgets.buildGoogleLoginButton(
+//                             onPressed: _signInWithGoogle,
+//                             isLoading: _isLoading,
+//                           ),
+                          
+//                           SizedBox(height: verticalSpacing),
+                          
+//                           // Register now
+//                           LoginWidgets.buildRegisterNowText(
+//                             onRegisterPressed: _navigateToRegister,
+//                             isSmallScreen: isSmallScreen,
+//                           ),
+                          
+//                           SizedBox(height: verticalSpacing * 0.8),
+//                         ],
+//                       ),
+//                     ),
+//                   ),
+//                 ),
+//               ),
+//             ),
+            
+//             // Loading overlay
+//             if (_isLoading)
+//               LoginWidgets.buildLoadingOverlay(),
+//           ],
+//         ),
+//       ),
+//     );
+//   }
+// }
 
 
 

@@ -161,6 +161,23 @@ class SecureStorageService {
     }
   }
 
+  // Add these methods to your existing SecureStorageService class
+
+static Future<void> saveValue(String key, String value) async {
+  final storage = FlutterSecureStorage();
+  await storage.write(key: key, value: value);
+}
+
+static Future<String?> getValue(String key) async {
+  final storage = FlutterSecureStorage();
+  return await storage.read(key: key);
+}
+
+static Future<void> removeValue(String key) async {
+  final storage = FlutterSecureStorage();
+  await storage.delete(key: key);
+}
+
 }
 
 
