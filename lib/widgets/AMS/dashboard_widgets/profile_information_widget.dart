@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:ems/models/user_detail.dart';
-import 'package:ems/models/edit_user_details.dart';
+// import 'package:ems/models/edit_user_details.dart';
 import 'package:ems/screens/AMS/home/edit_profile_information.dart';
 
 class ProfileInformationWidget extends StatelessWidget {
@@ -16,37 +16,37 @@ class ProfileInformationWidget extends StatelessWidget {
   });
 
   // Modified conversion method to handle missing highestEducation field
-  EditUserDetail _convertToEditUserDetail(UserDetail userDetail) {
-    return EditUserDetail(
-      id: '', // Default empty value
-      userId: '', // Default empty value
-      studentId: userDetail.etId,
-      name: userDetail.name,
-      email: userDetail.email,
-      mobileNo: userDetail.mobileNo,
-      gender: userDetail.gender,
-      dob: userDetail.dob,
-      countryOfBirth: userDetail.countryOfBirth,
-      birthStateId: userDetail.birthStateId,
-      birthResidentialAddress: userDetail.birthResidentialAddress,
-      commencementDate: userDetail.commencementDate,
-      signature: userDetail.signature,
-      isAusPermanentResident: userDetail.isAusPermanentResident,
-      countryOfLiving: userDetail.countryOfLiving,
-      residentialAddress: userDetail.residentialAddress,
-      postCode: userDetail.postCode,
-      visaType: userDetail.visaType,
-      currentStateId: userDetail.currentStateId,
-      passportNumber: userDetail.passportNumber,
-      passportExpiryDate: userDetail.passportExpiryDate,
-      eContactName: userDetail.eContactName,
-      relation: userDetail.relation,
-      eContactNo: userDetail.eContactNo,
-      highestEducation: '', // Set default empty value since UserDetail doesn't have this field
-      profileImage: userDetail.image,
-      status: userDetail.status,
-    );
-  }
+  // EditUserDetail _convertToEditUserDetail(UserDetail userDetail) {
+  //   return EditUserDetail(
+  //     id: '', // Default empty value
+  //     userId: '', // Default empty value
+  //     studentId: userDetail.etId,
+  //     name: userDetail.name,
+  //     email: userDetail.email,
+  //     mobileNo: userDetail.mobileNo,
+  //     gender: userDetail.gender,
+  //     dob: userDetail.dob,
+  //     countryOfBirth: userDetail.countryOfBirth,
+  //     birthStateId: userDetail.birthStateId,
+  //     birthResidentialAddress: userDetail.birthResidentialAddress,
+  //     commencementDate: userDetail.commencementDate,
+  //     signature: userDetail.signature,
+  //     isAusPermanentResident: userDetail.isAusPermanentResident,
+  //     countryOfLiving: userDetail.countryOfLiving,
+  //     residentialAddress: userDetail.residentialAddress,
+  //     postCode: userDetail.postCode,
+  //     visaType: userDetail.visaType,
+  //     currentStateId: userDetail.currentStateId,
+  //     passportNumber: userDetail.passportNumber,
+  //     passportExpiryDate: userDetail.passportExpiryDate,
+  //     eContactName: userDetail.eContactName,
+  //     relation: userDetail.relation,
+  //     eContactNo: userDetail.eContactNo,
+  //     highestEducation: '', // Set default empty value since UserDetail doesn't have this field
+  //     profileImage: userDetail.image,
+  //     status: userDetail.status,
+  //   );
+  // }
 
   @override
   Widget build(BuildContext context) {
@@ -197,13 +197,13 @@ class ProfileInformationWidget extends StatelessWidget {
             child: ElevatedButton.icon(
               onPressed: () {
                 // Convert UserDetail to EditUserDetail before navigation
-                final editUserDetail = _convertToEditUserDetail(userDetail);
+                // final editUserDetail = _convertToEditUserDetail(userDetail);
                 
                 // Navigate to the EditProfileScreen
                 Navigator.push(
                   context, 
                   MaterialPageRoute(
-                    builder: (context) => EditProfileScreen(userDetail: editUserDetail),
+                    builder: (context) => EditProfileScreen(),
                   ),
                 ).then((result) {
                   if (result == true) {

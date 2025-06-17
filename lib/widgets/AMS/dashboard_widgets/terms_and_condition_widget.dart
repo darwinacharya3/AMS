@@ -63,10 +63,10 @@ class _TermsAndConditionWidgetState extends State<TermsAndConditionWidget> {
       final email = await SecureStorageService.getUserEmail();
       final password = await SecureStorageService.getUserPassword();
       
-      debugPrint('TermsWidget: Retrieved credentials - Email: $email');
+      debugPrint('TermsWidget: Retrieved credentials - Email: $email, Password exists: ${password != null}');
       
       if (email == null || password == null) {
-        throw Exception('Stored credentials not found');
+        throw Exception('Stored credentials not found. Email: ${email != null}, Password: ${password != null}');
       }
       
       // Use the same login endpoint to get terms and conditions
@@ -378,7 +378,6 @@ class _TermsAndConditionWidgetState extends State<TermsAndConditionWidget> {
                       textDecoration: TextDecoration.none,
                     ),
                   },
-                  // Corrected: Using "onAnchorTap" instead of "onLinkTap"
                   onAnchorTap: (url, _, __) {
                     if (url != null) {
                       // Handle link tapping if needed
@@ -460,7 +459,6 @@ class _TermsAndConditionWidgetState extends State<TermsAndConditionWidget> {
     );
   }
 }
-
 
 
 
