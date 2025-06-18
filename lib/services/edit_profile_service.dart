@@ -1,6 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
-import 'package:flutter/foundation.dart';
+// import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart';
 import 'package:ems/models/edit_user_details.dart';
@@ -25,7 +25,7 @@ class ProfileService {
   Future<String?> _getAuthToken() async {
     // For debugging, log when token is retrieved
     final token = await SecureStorageService.getToken();
-    debugPrint('Auth token retrieved: ${token != null ? "exists" : "null"}');
+    // debugPrint('Auth token retrieved: ${token != null ? "exists" : "null"}');
     return token;
   }
 
@@ -39,7 +39,7 @@ class ProfileService {
 
       // Using the real API endpoint 
       final String profileUrl = '$baseUrl/get/student-profile';
-      debugPrint('Fetching profile from: $profileUrl');
+      // debugPrint('Fetching profile from: $profileUrl');
       
       final response = await http.get(
         Uri.parse(profileUrl),
@@ -50,18 +50,18 @@ class ProfileService {
       );
 
       // Log the response for debugging
-      debugPrint('API Response Status (getUserProfile): ${response.statusCode}');
+      // debugPrint('API Response Status (getUserProfile): ${response.statusCode}');
       
       if (response.statusCode == 200) {
         final Map<String, dynamic> responseData = jsonDecode(response.body);
         
         // Log available keys in response for debugging
-        debugPrint('Response keys: ${responseData.keys.toList()}');
+        // debugPrint('Response keys: ${responseData.keys.toList()}');
         
         // Check if 'user' key exists in response
         if (responseData.containsKey('user') && responseData['user'] != null) {
           final userData = responseData['user'] as Map<String, dynamic>;
-          debugPrint('Found user data: ${userData['name']} (ID: ${userData['student_id']})');
+          // debugPrint('Found user data: ${userData['name']} (ID: ${userData['student_id']})');
           
           // Create user detail from the user data
           return EditUserDetail.fromJson(userData);
@@ -69,23 +69,23 @@ class ProfileService {
         
         // Alternative: Look for data directly in response
         if (responseData.containsKey('data') && responseData['data'] != null) {
-          debugPrint('Found data field in response');
+          // debugPrint('Found data field in response');
           return EditUserDetail.fromJson(responseData['data'] as Map<String, dynamic>);
         }
         
         // Last resort: Response might have the user info at the top level
         if (responseData.containsKey('name') && responseData.containsKey('email')) {
-          debugPrint('User data appears to be at root level');
+          // debugPrint('User data appears to be at root level');
           return EditUserDetail.fromJson(responseData);
         }
         
         throw Exception('Could not locate user profile data in API response');
       } else {
-        debugPrint('API Error (getUserProfile): ${response.statusCode} - ${response.body}');
+        // debugPrint('API Error (getUserProfile): ${response.statusCode} - ${response.body}');
         throw Exception('Failed to get profile: Status ${response.statusCode}');
       }
     } catch (e) {
-      debugPrint('Exception in getUserProfile: $e');
+      // debugPrint('Exception in getUserProfile: $e');
       throw e; // Rethrow so UI can handle the error
     }
   }
@@ -100,7 +100,7 @@ class ProfileService {
 
       // Use only the specified API endpoint
       final String url = '$baseUrl/country-state-list';
-      debugPrint('Fetching country-state list from: $url');
+      // debugPrint('Fetching country-state list from: $url');
       
       final response = await http.get(
         Uri.parse(url),
@@ -126,7 +126,7 @@ class ProfileService {
               countries[countryData['id'].toString()] = countryData['name'].toString();
             }
           }
-          debugPrint('Parsed ${countries.length} countries from API response');
+          // debugPrint('Parsed ${countries.length} countries from API response');
         }
         
         // Parse states from the response
@@ -154,7 +154,7 @@ class ProfileService {
             }
           }
           
-          debugPrint('Parsed states for ${statesByCountry.length} countries from API response');
+          // debugPrint('Parsed states for ${statesByCountry.length} countries from API response');
         }
         
         // Alternative format: states might be organized by country ID
@@ -193,7 +193,7 @@ class ProfileService {
             }
           });
           
-          debugPrint('Parsed states map for ${statesByCountry.length} countries');
+          // debugPrint('Parsed states map for ${statesByCountry.length} countries');
         }
         
         // Return the parsed data
@@ -202,11 +202,11 @@ class ProfileService {
           statesByCountry: statesByCountry,
         );
       } else {
-        debugPrint('API Error (getCountryStateList): ${response.statusCode} - ${response.body}');
+        // debugPrint('API Error (getCountryStateList): ${response.statusCode} - ${response.body}');
         throw Exception('Failed to get country-state list: Status ${response.statusCode}');
       }
     } catch (e) {
-      debugPrint('Exception in getCountryStateList: $e');
+      // debugPrint('Exception in getCountryStateList: $e');
       throw e; // Rethrow the error, no fallbacks
     }
   }
@@ -247,7 +247,7 @@ class ProfileService {
       }
 
       final updateUrl = '$baseUrl/student-profile/update';
-      debugPrint('Trying endpoint: $updateUrl');
+      // debugPrint('Trying endpoint: $updateUrl');
       
       var request = http.MultipartRequest('POST', Uri.parse(updateUrl));
       
@@ -286,16 +286,16 @@ class ProfileService {
       };
       
       // Log request fields for debugging
-      debugPrint('Profile update request fields:');
+      // debugPrint('Profile update request fields:');
       fields.forEach((key, value) {
-        debugPrint('  $key: $value');
+        // debugPrint('  $key: $value');
       });
       
       request.fields.addAll(fields);
       
       // Add profile image if provided
       if (profileImage != null) {
-        debugPrint('Adding profile image: ${profileImage.path}');
+        // debugPrint('Adding profile image: ${profileImage.path}');
         request.files.add(
           await http.MultipartFile.fromPath(
             'student_profile',
@@ -310,17 +310,17 @@ class ProfileService {
       final response = await http.Response.fromStream(streamedResponse);
       
       // Log response
-      debugPrint('Profile update response: ${response.statusCode}');
+      // debugPrint('Profile update response: ${response.statusCode}');
       
       if (response.statusCode == 200 || response.statusCode == 201) {
-        debugPrint('Profile updated successfully!');
+        // debugPrint('Profile updated successfully!');
         return true;
       } else {
-        debugPrint('Failed to update profile: ${response.statusCode} - ${response.reasonPhrase}');
+        // debugPrint('Failed to update profile: ${response.statusCode} - ${response.reasonPhrase}');
         return false;
       }
     } catch (e) {
-      debugPrint('Exception in updateUserProfile: $e');
+      // debugPrint('Exception in updateUserProfile: $e');
       return false;
     }
   }

@@ -24,14 +24,14 @@ class GeneralMembershipCardService {
       if (_membershipCardCache != null && _membershipCacheTime != null) {
         final difference = currentTime.difference(_membershipCacheTime!);
         if (difference.inMinutes < 15) {
-          debugPrint('Returning cached membership data');
+          // debugPrint('Returning cached membership data');
           return _membershipCardCache;
         }
       }
 
       String? token = await SecureStorageService.getToken();
       if (token == null) {
-        debugPrint('No authentication token found');
+        // debugPrint('No authentication token found');
         return null;
       }
 
@@ -43,7 +43,7 @@ class GeneralMembershipCardService {
         },
       );
       
-      debugPrint('Membership card API response status: ${response.statusCode}');
+      // debugPrint('Membership card API response status: ${response.statusCode}');
       
       if (response.statusCode == 200) {
         final data = json.decode(response.body);
@@ -53,23 +53,23 @@ class GeneralMembershipCardService {
           _membershipCardCache = Map<String, dynamic>.from(data['membership']);
           _membershipCacheTime = currentTime;
           
-          debugPrint('Membership data retrieved and cached');
+          // debugPrint('Membership data retrieved and cached');
           return _membershipCardCache;
         } else {
-          debugPrint('No membership found or pending approval');
+          // debugPrint('No membership found or pending approval');
           return null;
         }
       } else if (response.statusCode == 404) {
         // User doesn't have a membership yet
-        debugPrint('User does not have a membership (404)');
+        // debugPrint('User does not have a membership (404)');
         return null;
       } else {
-        debugPrint('Failed to get membership card: ${response.statusCode}');
-        debugPrint('Response body: ${response.body}');
+        // debugPrint('Failed to get membership card: ${response.statusCode}');
+        // debugPrint('Response body: ${response.body}');
         return null;
       }
     } catch (e) {
-      debugPrint('Error in getMembershipCard: $e');
+      // debugPrint('Error in getMembershipCard: $e');
       return null;
     }
   }
@@ -90,33 +90,33 @@ class GeneralMembershipCardService {
         },
       );
       
-      // Log response for debugging
-      debugPrint('Membership types API response status: ${response.statusCode}');
-      debugPrint('Membership types API response body: ${response.body}');
+      // // Log response for debugging
+      // debugPrint('Membership types API response status: ${response.statusCode}');
+      // debugPrint('Membership types API response body: ${response.body}');
       
       if (response.statusCode == 200) {
         final data = json.decode(response.body);
         
         // Check for membershipTypes key in the response as per API structure
         if (data.containsKey('membershipTypes')) {
-          debugPrint('Found membershipTypes in response, length: ${data['membershipTypes'].length}');
+          // debugPrint('Found membershipTypes in response, length: ${data['membershipTypes'].length}');
           return List<Map<String, dynamic>>.from(data['membershipTypes'].map((x) => x));
         } else if (data.containsKey('types')) {
-          debugPrint('Found types in response, length: ${data['types'].length}');
+          // debugPrint('Found types in response, length: ${data['types'].length}');
           return List<Map<String, dynamic>>.from(data['types'].map((x) => x));
         } else if (data is List) {
-          debugPrint('Response is a List, length: ${data.length}');
+          // debugPrint('Response is a List, length: ${data.length}');
           return List<Map<String, dynamic>>.from(data.map((x) => x));
         }
         
-        debugPrint('No membership types found in response structure');
+        // debugPrint('No membership types found in response structure');
         return [];
       } else {
-        debugPrint('Failed to get membership types: ${response.statusCode}');
+        // debugPrint('Failed to get membership types: ${response.statusCode}');
         return [];
       }
     } catch (e) {
-      debugPrint('Error in getMembershipTypes: $e');
+      // debugPrint('Error in getMembershipTypes: $e');
       return [];
     }
   }
@@ -141,22 +141,22 @@ class GeneralMembershipCardService {
         },
       );
       
-      // Log response for debugging
-      debugPrint('Country-State API response status: ${response.statusCode}');
+      // // Log response for debugging
+      // debugPrint('Country-State API response status: ${response.statusCode}');
       
       if (response.statusCode == 200) {
         final data = json.decode(response.body);
-        debugPrint('Successfully retrieved country-state data');
+        // debugPrint('Successfully retrieved country-state data');
         
         // Cache the data for future use
         _countryStateData = data;
         return data;
       } else {
-        debugPrint('Failed to get country-state list: ${response.statusCode}');
+        // debugPrint('Failed to get country-state list: ${response.statusCode}');
         throw Exception('Failed to load country-state data: ${response.statusCode}');
       }
     } catch (e) {
-      debugPrint('Error in _fetchCountryStateData: $e');
+      // debugPrint('Error in _fetchCountryStateData: $e');
       throw Exception('Error fetching country-state data: $e');
     }
   }
@@ -170,17 +170,17 @@ class GeneralMembershipCardService {
       
       // Extract countries from the response
       if (data.containsKey('countries')) {
-        debugPrint('Found countries key, length: ${data['countries'].length}');
+        // debugPrint('Found countries key, length: ${data['countries'].length}');
         return List<Map<String, dynamic>>.from(data['countries'].map((x) => x));
       } else if (data.containsKey('data') && data['data'].containsKey('countries')) {
-        debugPrint('Found countries under data key, length: ${data['data']['countries'].length}');
+        // debugPrint('Found countries under data key, length: ${data['data']['countries'].length}');
         return List<Map<String, dynamic>>.from(data['data']['countries'].map((x) => x));
       }
       
-      debugPrint('No countries found in response structure');
+      // debugPrint('No countries found in response structure');
       return [];
     } catch (e) {
-      debugPrint('Error in getCountryList: $e');
+      // debugPrint('Error in getCountryList: $e');
       return [];
     }
   }
@@ -190,7 +190,7 @@ class GeneralMembershipCardService {
   /// Extracts states for a specific country from the combined country-state data
   static Future<List<Map<String, dynamic>>> getStateList(int countryId) async {
     try {
-      debugPrint('Fetching states for country ID: $countryId');
+      // debugPrint('Fetching states for country ID: $countryId');
       
       final data = await _fetchCountryStateData();
       
@@ -202,7 +202,7 @@ class GeneralMembershipCardService {
           (state) => state['country_id'] == countryId
         ).toList();
         
-        debugPrint('Found ${filteredStates.length} states for country $countryId');
+        // debugPrint('Found ${filteredStates.length} states for country $countryId');
         return filteredStates;
       } else if (data.containsKey('data') && data['data'].containsKey('states')) {
         // Filter states by country ID
@@ -211,11 +211,11 @@ class GeneralMembershipCardService {
           (state) => state['country_id'] == countryId
         ).toList();
         
-        debugPrint('Found ${filteredStates.length} states for country $countryId under data key');
+        // debugPrint('Found ${filteredStates.length} states for country $countryId under data key');
         return filteredStates;
       }
       
-      debugPrint('No states found in response structure for country $countryId');
+      // debugPrint('No states found in response structure for country $countryId');
       return [];
     } catch (e) {
       debugPrint('Error in getStateList: $e');
@@ -238,7 +238,7 @@ class GeneralMembershipCardService {
       );
 
       // Log the request URL for debugging
-      debugPrint('Submitting general membership to: ${request.url}');
+      // debugPrint('Submitting general membership to: ${request.url}');
 
       // Add headers
       request.headers.addAll({
@@ -267,9 +267,9 @@ class GeneralMembershipCardService {
       request.fields['country_id'] = formData['country_id'].toString().trim();
       
       // Log field values for debugging
-      debugPrint('Sending fields:');
+      // debugPrint('Sending fields:');
       request.fields.forEach((key, value) {
-        debugPrint('$key: $value');
+        // debugPrint('$key: $value');
       });
       
       // Add optional fields if present
@@ -283,7 +283,7 @@ class GeneralMembershipCardService {
 
       // Add required files
       if (formData['payment_slip'] != null && formData['payment_slip'] is File) {
-        debugPrint('Adding payment slip file: ${formData['payment_slip'].path}');
+        // debugPrint('Adding payment slip file: ${formData['payment_slip'].path}');
         request.files.add(await http.MultipartFile.fromPath(
           'payment_slip',
           formData['payment_slip'].path,
@@ -293,7 +293,7 @@ class GeneralMembershipCardService {
       }
 
       if (formData['photo'] != null && formData['photo'] is File) {
-        debugPrint('Adding photo file: ${formData['photo'].path}');
+        // debugPrint('Adding photo file: ${formData['photo'].path}');
         request.files.add(await http.MultipartFile.fromPath(
           'photo',
           formData['photo'].path,
@@ -303,7 +303,7 @@ class GeneralMembershipCardService {
       }
 
       if (formData['citizenship_front'] != null && formData['citizenship_front'] is File) {
-        debugPrint('Adding citizenship front file: ${formData['citizenship_front'].path}');
+        // debugPrint('Adding citizenship front file: ${formData['citizenship_front'].path}');
         request.files.add(await http.MultipartFile.fromPath(
           'citizenship_front',
           formData['citizenship_front'].path,
@@ -313,7 +313,7 @@ class GeneralMembershipCardService {
       }
 
       if (formData['citizenship_back'] != null && formData['citizenship_back'] is File) {
-        debugPrint('Adding citizenship back file: ${formData['citizenship_back'].path}');
+        // debugPrint('Adding citizenship back file: ${formData['citizenship_back'].path}');
         request.files.add(await http.MultipartFile.fromPath(
           'citizenship_back',
           formData['citizenship_back'].path,
@@ -323,16 +323,16 @@ class GeneralMembershipCardService {
       }
 
       // Send the request
-      debugPrint('Sending multipart request with ${request.files.length} files and ${request.fields.length} fields');
+      // debugPrint('Sending multipart request with ${request.files.length} files and ${request.fields.length} fields');
       var streamedResponse = await request.send();
       var response = await http.Response.fromStream(streamedResponse);
 
-      // Log response for debugging
-      debugPrint('Submit membership API response status: ${response.statusCode}');
-      debugPrint('Submit membership API response body: ${response.body}');
+      // // Log response for debugging
+      // debugPrint('Submit membership API response status: ${response.statusCode}');
+      // debugPrint('Submit membership API response body: ${response.body}');
 
       if (response.statusCode == 200 || response.statusCode == 201) {
-        debugPrint('Membership application submitted successfully');
+        // debugPrint('Membership application submitted successfully');
         
         // Clear membership cache so we fetch fresh data next time
         _membershipCardCache = null;
@@ -370,7 +370,7 @@ class GeneralMembershipCardService {
         throw Exception('$errorMessage (${response.statusCode})');
       }
     } catch (e) {
-      debugPrint('Error in submitMembershipApplication: $e');
+      // debugPrint('Error in submitMembershipApplication: $e');
       throw Exception('Error submitting application: $e');
     }
   }
@@ -382,7 +382,7 @@ class GeneralMembershipCardService {
     _countryStateData = null;
     _membershipCardCache = null;
     _membershipCacheTime = null;
-    debugPrint('All cache cleared (country-state and membership data)');
+    // debugPrint('All cache cleared (country-state and membership data)');
   }
 }
 

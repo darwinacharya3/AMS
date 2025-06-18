@@ -23,21 +23,21 @@ class GeneralMembershipService {
         },
       );
 
-      debugPrint('General Membership API Response Status: ${response.statusCode}');
+      // debugPrint('General Membership API Response Status: ${response.statusCode}');
       
       if (response.statusCode == 200) {
         final data = json.decode(response.body);
         
         // Debug available keys
-        debugPrint('General Membership Data Keys: ${data.keys.toList()}');
+        // debugPrint('General Membership Data Keys: ${data.keys.toList()}');
         
-        // Debug QR code data if present
-        if (data.containsKey('qr_code')) {
-          final qrCode = data['qr_code'].toString();
-          debugPrint('QR code found (first 50 chars): ${qrCode.substring(0, qrCode.length > 50 ? 50 : qrCode.length)}...');
-        } else {
-          debugPrint('No QR code found in response');
-        }
+        // // Debug QR code data if present
+        // if (data.containsKey('qr_code')) {
+        //   final qrCode = data['qr_code'].toString();
+        //   debugPrint('QR code found (first 50 chars): ${qrCode.substring(0, qrCode.length > 50 ? 50 : qrCode.length)}...');
+        // } else {
+        //   debugPrint('No QR code found in response');
+        // }
         
         return data;
       } else {

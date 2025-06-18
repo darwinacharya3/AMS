@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:ems/core/app_colors.dart';
 
-/// A collection of reusable widgets for the login screen implementation.
+
 class LoginWidgets {
   /// Builds a styled text form field for login forms
   static Widget buildTextFormField({
