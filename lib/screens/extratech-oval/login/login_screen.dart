@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:ems/core/app_colors.dart';
 import 'package:ems/screens/extratech-oval/login/register_screen.dart';
-import 'package:ems/screens/extratech-oval/membership/membership_card_oval_screen.dart'; // Updated import
+import 'package:ems/screens/extratech-oval/home/home_screen.dart'; // Added HomeScreen import
 import 'package:ems/services/secure_storage_service.dart';
 import 'package:ems/services/Extratech_oval/auth_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -100,11 +100,11 @@ class _ExtratechOvalScreenState extends State<ExtratechOvalScreen> with WidgetsB
       // Reset form data for clean state
       _resetAllFormData();
       
-      // If user is logged in, navigate to general membership card screen immediately
+      // If user is logged in, navigate to HomeScreen immediately
       if (token != null && mounted) {
         Navigator.pushReplacement(
           context,
-          MaterialPageRoute(builder: (context) => const GeneralMembershipCardScreen()),
+          MaterialPageRoute(builder: (context) => const HomeScreen()),
         );
       } else {
         // Only load credentials if we're staying on the login screen
@@ -248,13 +248,11 @@ class _ExtratechOvalScreenState extends State<ExtratechOvalScreen> with WidgetsB
             ),
           );
           
-          // Navigate to general membership card screen and pass the response data
+          // Navigate to HomeScreen and pass the response data
           Navigator.pushReplacement(
             context,
             MaterialPageRoute(
-              builder: (context) => GeneralMembershipCardScreen(
-                initialData: response,
-              ),
+              builder: (context) => const HomeScreen(),
             ),
           );
         }
@@ -519,4 +517,3 @@ class _ExtratechOvalScreenState extends State<ExtratechOvalScreen> with WidgetsB
     );
   }
 }
-
