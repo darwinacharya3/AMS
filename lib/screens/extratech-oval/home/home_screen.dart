@@ -7,6 +7,7 @@ import 'package:ems/services/Extratech_oval/user_details_services.dart';
 import 'package:ems/widgets/Extratech_0val/home/home_widget.dart';
 import 'package:ems/widgets/Extratech_0val/home/dashboard_drawer.dart';
 import 'package:ems/screens/extratech-oval/membership/membership_card_oval_screen.dart';
+import 'package:ems/screens/extratech-oval/events/events_screen.dart';
 
 /// The home screen for the Extratech Oval application.
 class HomeScreen extends StatefulWidget {
@@ -116,6 +117,15 @@ class _HomeScreenState extends State<HomeScreen> {
       // Add more cases for other menu items as needed
       case 'services':
       case 'events':
+        // Navigate to the Events Screen
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => const EventsScreen(),
+          ),
+        );
+        break;
+
       case 'updates':
       default:
         // Show "Coming Soon" message for other menu items

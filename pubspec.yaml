@@ -121,15 +121,22 @@ flutter:
       - assets/card/active_icon.png
       - assets/card/email_icon.png
       - assets/card/member_icon.png
-      - assets/logo.png
-      - assets/extratech-oval-logo.png
-      - assets/AMS Icon.png
-      - assets/event-icon.png
-      - assets/member-icon.png
-      - assets/News Icon.png
-      - assets/Oval Logo.png
-      - assets/Settiing Icon.png
-      - assets/google_icon.png
+      - assets/logo/logo.png
+      - assets/logo/extratech-oval-logo.png
+      - assets/icon/AMS Icon.png
+      - assets/icon/event-icon.png
+      - assets/icon/member-icon.png
+      - assets/icon/News Icon.png
+      - assets/logo/Oval Logo.png
+      - assets/icon/Settiing Icon.png
+      - assets/icon/google_icon.png
+      - assets/icon/calender-icon.png
+      - assets/icon/price-icon.png
+      - assets/icon/location-icon.png
+      - assets/images/cricket1.png
+      - assets/images/cricket2.png
+      - assets/images/Slider.png
+  
 
   #   - images/a_dot_burr.jpeg
   #   - images/a_dot_ham.jpeg
