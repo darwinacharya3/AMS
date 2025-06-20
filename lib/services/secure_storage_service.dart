@@ -93,6 +93,21 @@ class SecureStorageService {
     }
   }
 
+  static const _profileImageUrlKey = 'profile_image_url';
+
+// Profile image URL methods
+static Future<void> saveProfileImageUrl(String url) async {
+  await _storage.write(key: _profileImageUrlKey, value: url);
+}
+
+static Future<String?> getProfileImageUrl() async {
+  try {
+    return await _storage.read(key: _profileImageUrlKey);
+  } catch (e) {
+    return null;
+  }
+}
+
   // Combined user info method - NEW
   static Future<void> saveUserInfo({
     required String email,
@@ -201,8 +216,8 @@ class SecureStorageService {
   static Future<void> debugPrintAllStoredValues() async {
     try {
       final keys = await _storage.readAll();
-      debugPrint('========== SECURE STORAGE DEBUG ==========');
-      debugPrint('Total items in secure storage: ${keys.length}');
+      // debugPrint('========== SECURE STORAGE DEBUG ==========');
+      // debugPrint('Total items in secure storage: ${keys.length}');
       
       for (var entry in keys.entries) {
         String value = entry.value;
@@ -217,9 +232,9 @@ class SecureStorageService {
         debugPrint('${entry.key}: $value');
       }
       
-      debugPrint('========== END SECURE STORAGE DEBUG ==========');
+      // debugPrint('========== END SECURE STORAGE DEBUG ==========');
     } catch (e) {
-      debugPrint('Error in debugPrintAllStoredValues: $e');
+      // debugPrint('Error in debugPrintAllStoredValues: $e');
     }
   }
 

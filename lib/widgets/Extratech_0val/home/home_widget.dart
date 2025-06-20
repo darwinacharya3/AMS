@@ -5,6 +5,7 @@ import 'package:ems/core/responsive/responsive_design.dart';
 import 'package:ems/services/Extratech_oval/user_details_services.dart';
 import 'package:shimmer/shimmer.dart';
 import 'package:intl/intl.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 
 /// A card widget that displays a welcome message to the user.
 class WelcomeCard extends StatelessWidget {
@@ -71,13 +72,28 @@ class WelcomeCard extends StatelessWidget {
             ),
           ),
           SizedBox(height: designSystem.baseSpacing * 0.5),
-          Container(
-            width: 200,
-            height: 32,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(4),
-            ),
+          Row(
+            children: [
+              Expanded(
+                child: Container(
+                  width: 200,
+                  height: 32,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                ),
+              ),
+              // Shimmer for profile image
+              Container(
+                width: 50,
+                height: 50,
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  shape: BoxShape.circle,
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -86,29 +102,10 @@ class WelcomeCard extends StatelessWidget {
 
   /// Builds the content of the welcome card with user information.
   Widget _buildContent(ResponsiveDesignSystem designSystem) {
-    // Format name (capitalize first letters of first and last name)
-    String formatName() {
-      String firstName = user?.name.split(' ').first ?? '';
-      if (firstName.isNotEmpty) {
-        firstName = firstName[0].toUpperCase() + firstName.substring(1).toLowerCase();
-      }
-      
-      final nameParts = user?.name.split(' ');
-      if (nameParts != null && nameParts.length > 1) {
-        String lastName = nameParts.last;
-        if (lastName.isNotEmpty) {
-          lastName = lastName[0].toUpperCase() + lastName.substring(1).toLowerCase();
-        }
-        return '$firstName $lastName';
-      }
-      
-      return firstName;
-    }
+    // Get proper display name
+    final displayName = _getFormattedName();
     
-    // Get formatted display name or empty string
-    final displayName = user != null ? formatName() : '';
-    
-    // For testing/demo purposes, use fixed date: 2025-06-19 02:41:27
+    // Current date
     final DateTime currentDate = DateTime.now();
     final formattedDate = DateFormat('E, dd MMM yyyy').format(currentDate);
     
@@ -139,6 +136,8 @@ class WelcomeCard extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
               ),
             ),
+            // Profile image
+            _buildProfileImage(designSystem),
           ],
         ),
         SizedBox(height: designSystem.baseSpacing * 0.5),
@@ -151,6 +150,145 @@ class WelcomeCard extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+  
+  /// Gets properly formatted name from user data
+  String _getFormattedName() {
+    // If no user data, return empty string
+    if (user == null || user!.name.isEmpty) {
+      return 'User';
+    }
+    
+    // // Debug output
+    // debugPrint('Original user name: ${user!.name}');
+    
+    // Check if name contains email pattern (like acharyadarwin4)
+    if (user!.name.contains('@') || !user!.name.contains(' ')) {
+      // Try to extract just the name part if it's an email
+      if (user!.name.contains('@')) {
+        final namePart = user!.name.split('@')[0];
+        // Attempt to format email username for better display
+        return _formatEmailUsername(namePart);
+      }
+      
+      // Just format the single name if it's not an email but has no spaces
+      return _formatEmailUsername(user!.name);
+    }
+    
+    // If name contains spaces (like "Darwin Acharya"), format each part
+    final parts = user!.name.split(' ');
+    final formattedParts = parts.map((part) {
+      if (part.isEmpty) return '';
+      return part[0].toUpperCase() + 
+          (part.length > 1 ? part.substring(1).toLowerCase() : '');
+    }).toList();
+    
+    final result = formattedParts.join(' ');
+    // debugPrint('Formatted name: $result');
+    return result;
+  }
+  
+  /// Formats email username into more readable form
+  String _formatEmailUsername(String username) {
+    // Check for common separators in usernames
+    if (username.contains('.')) {
+      final parts = username.split('.');
+      return parts.map((part) => 
+          part.isNotEmpty ? part[0].toUpperCase() + part.substring(1).toLowerCase() : ''
+      ).join(' ');
+    } else if (username.contains('_')) {
+      final parts = username.split('_');
+      return parts.map((part) => 
+          part.isNotEmpty ? part[0].toUpperCase() + part.substring(1).toLowerCase() : ''
+      ).join(' ');
+    }
+    
+    // If no separators, just capitalize first letter
+    return username.isNotEmpty ? 
+        username[0].toUpperCase() + username.substring(1).toLowerCase() : 'User';
+  }
+  
+  /// Builds the profile image widget with proper caching and fallback
+  Widget _buildProfileImage(ResponsiveDesignSystem designSystem) {
+    final profileSize = designSystem.isDesktop ? 60.0 : 50.0;
+    
+    // // Debug info to help diagnose image loading issues
+    // debugPrint('Profile Image URL: ${user?.profileImage ?? "null"}');
+    
+    // If user has a valid profile image URL
+    if (user?.profileImage != null && user!.profileImage!.isNotEmpty) {
+      // Normalize URL if needed (some APIs return relative paths)
+      String imageUrl = user!.profileImage!;
+      if (!imageUrl.startsWith('http')) {
+        imageUrl = 'https://extratech.extratechweb.com/$imageUrl';
+        debugPrint('Normalized image URL: $imageUrl');
+      }
+      
+      return Container(
+        width: profileSize,
+        height: profileSize,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          border: Border.all(
+            color: Colors.white,
+            width: 2.0,
+          ),
+          // Fallback color in case image fails
+          color: Colors.white.withOpacity(0.2),
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(profileSize / 2),
+          child: CachedNetworkImage(
+            imageUrl: imageUrl,
+            fit: BoxFit.cover,
+            placeholder: (context, url) => Container(
+              color: Colors.white.withOpacity(0.2),
+              child: const Center(
+                child: SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+            ),
+            errorWidget: (context, url, error) {
+              // debugPrint('Profile image error: $error for URL: $url');
+              return const Center(
+                child: Icon(
+                  Icons.person,
+                  color: Colors.white,
+                  size: 30,
+                ),
+              );
+            },
+          ),
+        ),
+      );
+    }
+    
+    // Fallback to placeholder
+    return Container(
+      width: profileSize,
+      height: profileSize,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: Colors.white.withOpacity(0.2),
+        border: Border.all(
+          color: Colors.white,
+          width: 2.0,
+        ),
+      ),
+      child: const Center(
+        child: Icon(
+          Icons.person,
+          color: Colors.white,
+          size: 30,
+        ),
+      ),
     );
   }
 }
@@ -308,7 +446,7 @@ class CarouselSection extends StatelessWidget {
 class MenuSection extends StatelessWidget {
   final List<Map<String, String>> menuItems;
   final ResponsiveDesignSystem designSystem;
-  final VoidCallback onMenuItemTap;
+  final Function(String) onMenuItemTap; // Updated to accept item ID
 
   const MenuSection({
     Key? key,
@@ -355,11 +493,14 @@ class MenuSection extends StatelessWidget {
 
   /// Builds an individual menu item with icon and label.
   Widget _buildMenuItem(Map<String, String> item) {
+    // Get the item ID or use the title as fallback
+    final itemId = item['id'] ?? item['title']?.toLowerCase() ?? '';
+    
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         GestureDetector(
-          onTap: onMenuItemTap,
+          onTap: () => onMenuItemTap(itemId),
           child: Container(
             width: designSystem.menuIconSize,
             height: designSystem.menuIconSize,
@@ -399,6 +540,15 @@ class MenuSection extends StatelessWidget {
     );
   }
 }
+
+
+
+
+
+
+
+
+
 
 
 
