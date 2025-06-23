@@ -429,7 +429,7 @@ class CarouselSection extends StatelessWidget {
                 child: Padding(
                   padding: EdgeInsets.all(designSystem.baseSpacing),
                   child: Image.asset(
-                    'assets/AMS Icon.png',
+                    'assets/icon/AMS Icon.png',
                     fit: BoxFit.contain,
                   ),
                 ),

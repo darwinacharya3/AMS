@@ -443,7 +443,7 @@ Future<void> _signInWithEmailPassword() async {
                               label: 'Extratech Oval Logo',
                               image: true,
                               child: Image.asset(
-                                'assets/Oval Logo.png',
+                                'assets/logo/Oval Logo.png',
                                 width: screenWidth * 0.6,
                                 height: logoHeight,
                                 fit: BoxFit.contain,

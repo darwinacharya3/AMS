@@ -164,10 +164,10 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
   late List<EventModel> _events;
   
   static const List<Map<String, String>> _menuItems = [
-    {'icon': 'assets/Settiing Icon.png', 'title': 'Services'},
-    {'icon': 'assets/event-icon.png', 'title': 'Events'},
-    {'icon': 'assets/member-icon.png', 'title': 'Membership'},
-    {'icon': 'assets/News Icon.png', 'title': 'Updates'},
+    {'icon': 'assets/icon/Settiing Icon.png', 'title': 'Services'},
+    {'icon': 'assets/icon/event-icon.png', 'title': 'Events'},
+    {'icon': 'assets/icon/member-icon.png', 'title': 'Membership'},
+    {'icon': 'assets/icon/News Icon.png', 'title': 'Updates'},
   ];
 
   @override
@@ -353,7 +353,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                 child: Padding(
                   padding: EdgeInsets.all(designSystem.baseSpacing),
                   child: Image.asset(
-                    'assets/AMS Icon.png',
+                    'assets/icon/AMS Icon.png',
                     fit: BoxFit.contain,
                   ),
                 ),
@@ -432,7 +432,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
               Expanded(
                 flex: 5,
                 child: Image.asset(
-                  'assets/AMS Icon.png',
+                  'assets/icon/AMS Icon.png',
                   fit: BoxFit.contain,
                 ),
               ),
@@ -496,7 +496,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
         child: Padding(
           padding: EdgeInsets.all(designSystem.baseSpacing),
           child: Image.asset(
-            'assets/Oval Logo.png',
+            'assets/logo/Oval Logo.png',
             fit: BoxFit.contain,
           ),
         ),

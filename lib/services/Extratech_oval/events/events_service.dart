@@ -31,6 +31,8 @@ class MockEventsService implements EventsService {
     await Future.delayed(const Duration(milliseconds: 1000));
     
     // Return combined list of all events
+ 
+
     return [
       ..._getMockGames(),
       ..._getMockConcerts(),

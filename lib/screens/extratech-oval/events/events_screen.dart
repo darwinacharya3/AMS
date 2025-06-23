@@ -101,7 +101,7 @@ class _EventsScreenState extends State<EventsScreen> {
         title: Row(
           children: [
             Image.asset(
-              'assets/event-icon.png',
+              'assets/icon/event-icon.png',
               width: 24,
               height: 24,
               color: const Color(0xFF2764CC),

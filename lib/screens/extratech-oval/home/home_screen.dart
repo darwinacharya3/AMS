@@ -26,10 +26,10 @@ class _HomeScreenState extends State<HomeScreen> {
   Timer? _autoSwipeTimer;
   
   static const List<Map<String, String>> _menuItems = [
-    {'icon': 'assets/Settiing Icon.png', 'title': 'Services', 'id': 'services'},
-    {'icon': 'assets/event-icon.png', 'title': 'Events', 'id': 'events'},
-    {'icon': 'assets/member-icon.png', 'title': 'Membership', 'id': 'membership'},
-    {'icon': 'assets/News Icon.png', 'title': 'Updates', 'id': 'updates'},
+    {'icon': 'assets/icon/Settiing Icon.png', 'title': 'Services', 'id': 'services'},
+    {'icon': 'assets/icon/event-icon.png', 'title': 'Events', 'id': 'events'},
+    {'icon': 'assets/icon/member-icon.png', 'title': 'Membership', 'id': 'membership'},
+    {'icon': 'assets/icon/News Icon.png', 'title': 'Updates', 'id': 'updates'},
   ];
 
   @override
