@@ -30,10 +30,6 @@ class GeneralMembershipCardService {
       }
 
       String? token = await SecureStorageService.getToken();
-      if (token == null) {
-        // debugPrint('No authentication token found');
-        return null;
-      }
 
       final response = await http.get(
         Uri.parse('$baseUrl/general-membership'),

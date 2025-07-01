@@ -22,7 +22,7 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
         ? Padding(
             padding: const EdgeInsets.only(left: 4.0),
             child: Image.asset(
-              'assets/logo.png',
+              'assets/logo/logo.png',
               height: 30,
               fit: BoxFit.cover,
             ),

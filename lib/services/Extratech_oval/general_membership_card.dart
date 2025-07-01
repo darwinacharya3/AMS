@@ -11,10 +11,6 @@ class GeneralMembershipService {
     try {
       String? token = await SecureStorageService.getToken();
 
-      if (token == null) {
-        throw Exception('Authentication token not found');
-      }
-
       final response = await http.get(
         Uri.parse('$baseUrl/auth/general/me'),
         headers: {

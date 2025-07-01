@@ -407,7 +407,7 @@ class _AmsScreenState extends State<AmsScreen> {
                           label: 'Extratech Logo',
                           image: true,
                           child: Image.asset(
-                            'assets/logo.png',
+                            'assets/logo/logo.png',
                             width: screenWidth * 0.6,
                             height: logoHeight,
                             fit: BoxFit.contain,
