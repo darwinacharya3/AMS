@@ -9,7 +9,7 @@ import 'firebase_options.dart';
 
 // Import our screens and constants
 import 'package:ems/core/app_colors.dart';
-import 'package:ems/screens/welcome/welcome_screen.dart';
+import 'package:ems/src/features/onboarding/presentation/screens/welcome/welcome_screen.dart';
 
 // Make main async to initialize Firebase
 void main() async {
