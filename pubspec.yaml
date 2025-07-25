@@ -46,14 +46,14 @@ dependencies:
   flutter_riverpod: ^2.6.1
   flutter_html: ^3.0.0-beta.2
   qr_flutter: ^4.1.0
-  file_picker: ^9.0.2
+  file_picker: ^10.2.0
   intl: ^0.20.2
   http_parser: ^4.1.2
   flutter_svg: ^2.0.17
   carousel_slider: ^5.0.0
   shimmer: ^3.0.0
   cached_network_image: ^3.4.1
-  google_sign_in: ^6.3.0
+  google_sign_in: ^7.1.1
   firebase_auth: ^5.5.3
   firebase_core: ^3.13.0
   flutter_facebook_auth: ^7.1.2
@@ -71,6 +71,9 @@ dependencies:
   connectivity_plus: ^6.1.4
   
   device_info_plus: ^11.3.0
+  flutter_bloc: ^9.1.1
+  equatable: ^2.0.7
+  get_it: ^8.0.3
 
 dev_dependencies:
   flutter_test:
@@ -127,6 +130,7 @@ flutter:
       - assets/icon/member-icon.png
       - assets/icon/News Icon.png
       - assets/logo/Oval Logo.png
+      - assets/icon/Vector.png
       - assets/icon/Settiing Icon.png
       - assets/icon/google_icon.png
       - assets/icon/calender-icon.png

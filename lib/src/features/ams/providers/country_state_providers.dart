@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ems/services/edit_profile_service.dart';
-import 'package:ems/src/features/ams/application/edit_profile_provider.dart';
+import 'package:ems/src/features/ams/providers/edit_profile_provider.dart';
 
 // Country state notifier for safe state updates
 class SelectedCountryNotifier extends StateNotifier<String> {
