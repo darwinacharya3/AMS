@@ -3,7 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:ems/core/app_colors.dart';
 import 'package:ems/services/secure_storage_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:ems/src/features/extratech_oval/presentation/widgets/Membership_card/general_membership_card_display.dart';
+import 'package:ems/src/features/extratech_oval/membership/presentation/widgets/general_membership_card_display.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 

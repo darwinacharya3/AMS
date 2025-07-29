@@ -6,6 +6,9 @@ import '../../features/onboarding/data/datasources/events_remote_datasource.dart
 import '../../features/onboarding/data/repositories/events_repository_impl.dart';
 import '../../features/onboarding/domain/repositories/events_repository.dart';
 import '../../features/onboarding/presentation/bloc/welcome_bloc.dart';
+import '../../features/extratech_oval/login/di/login_dependencies.dart';
+// Add this import for membership
+import '../../features/extratech_oval/membership/presentation/bloc/membership_bloc.dart';
 
 /// Global service locator instance
 final getIt = GetIt.instance;
@@ -84,6 +87,20 @@ Future<void> setupDependencyInjection() async {
     ),
   );
   
+  /// Membership BLoC
+  /// Using factory pattern since BLoCs should be created fresh for each use
+  /// This manages membership form state and submission
+  getIt.registerFactory<MembershipBloc>(
+    () => MembershipBloc(),
+  );
+  
+  // =============================================================================
+  // FEATURE DEPENDENCIES
+  // =============================================================================
+  
+  /// Initialize login-related dependencies
+  initLoginDependencies();
+  
   // =============================================================================
   // FUTURE DEPENDENCIES
   // =============================================================================
@@ -120,10 +137,9 @@ void checkDependencies() {
   print('Events DataSource registered: ${getIt.isRegistered<EventsRemoteDataSource>()}');
   print('Events Repository registered: ${getIt.isRegistered<EventsRepository>()}');
   print('Welcome BLoC registered: ${getIt.isRegistered<WelcomeBloc>()}');
+  print('Membership BLoC registered: ${getIt.isRegistered<MembershipBloc>()}');
   print('===================================');
 }
-
-
 
 
 

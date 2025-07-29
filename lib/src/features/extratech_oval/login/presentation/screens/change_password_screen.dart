@@ -5,7 +5,7 @@ import 'package:ems/core/app_colors.dart';
 import 'package:ems/services/secure_storage_service.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
-import 'package:ems/src/features/extratech_oval/presentation/widgets/Login/login_widget.dart';
+import 'package:ems/src/features/extratech_oval/login/presentation/widgets/login_widget.dart';
 
 class ChangePasswordScreen extends StatefulWidget {
   const ChangePasswordScreen({Key? key}) : super(key: key);

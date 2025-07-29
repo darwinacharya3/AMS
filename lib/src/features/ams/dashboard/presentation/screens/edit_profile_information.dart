@@ -3,12 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:ems/src/features/ams/providers/edit_profile_provider.dart';
 import 'package:ems/src/features/ams/providers/country_state_providers.dart';
-import 'package:ems/src/features/ams/presentation/widgets/edit_profile_widget/residency_section.dart';
-import 'package:ems/src/features/ams/presentation/widgets/edit_profile_widget/general_info_section.dart';
-import 'package:ems/src/features/ams/presentation/widgets/edit_profile_widget/signature_section.dart';
-import 'package:ems/src/features/ams/presentation/widgets/edit_profile_widget/emergency_contact_section.dart';
+import 'package:ems/src/features/ams/dashboard/presentation/widgets/edit_profile/residency_section.dart';
+import 'package:ems/src/features/ams/dashboard/presentation/widgets/edit_profile/general_info_section.dart';
+import 'package:ems/src/features/ams/dashboard/presentation/widgets/edit_profile/signature_section.dart';
+import 'package:ems/src/features/ams/dashboard/presentation/widgets/edit_profile/emergency_contact_section.dart';
 import 'package:ems/utils/responsive_utils.dart';
-import 'package:ems/src/features/ams/presentation/widgets/custom_widgets/custom_app_bar.dart';
+import 'package:ems/src/core/widgets/custom_widgets_ams/custom_app_bar.dart';
 
 class EditProfileScreen extends ConsumerStatefulWidget {
   const EditProfileScreen({Key? key}) : super(key: key);

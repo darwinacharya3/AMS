@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:ems/models/events/event_model.dart';
-import 'package:ems/src/features/extratech_oval/presentation/screens/events/event_details_screen.dart';
+import 'package:ems/src/features/extratech_oval/events/presentation/screens/event_details_screen.dart';
 
 class EventCard extends StatelessWidget {
   final Event event;

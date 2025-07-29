@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:ems/services/secure_storage_service.dart';
-import 'package:ems/src/features/ams/presentation/screens/home/dashboard_screen.dart';
-import 'package:ems/src/features/ams/presentation/widgets/custom_widgets/dashboard_drawer.dart';
-import 'package:ems/src/features/ams/presentation/widgets/custom_widgets/custom_app_bar.dart';
-import 'package:ems/src/features/ams/presentation/widgets/custom_widgets/custom_navigation.dart';
+import 'package:ems/src/features/ams/dashboard/presentation/screens/dashboard_screen.dart';
+import 'package:ems/src/core/widgets/custom_widgets_ams/dashboard_drawer.dart';
+import 'package:ems/src/core/widgets/custom_widgets_ams/custom_app_bar.dart';
+import 'package:ems/src/core/widgets/custom_widgets_ams/custom_navigation.dart';
 
 class AttendanceScreen extends StatefulWidget {
   const AttendanceScreen({super.key});

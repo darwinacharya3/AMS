@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:ems/models/events/event_model.dart';
 import 'package:ems/services/Extratech_oval/events/events_service.dart';
-import 'package:ems/src/features/extratech_oval/presentation/widgets/events/event_banner_slider.dart';
-import 'package:ems/src/features/extratech_oval/presentation/widgets/events/event_category_tabs.dart';
-import 'package:ems/src/features/extratech_oval/presentation/widgets/events/event_card.dart';
-import 'package:ems/src/features/extratech_oval/presentation/widgets/events/event_shimmer_loading.dart';
+import 'package:ems/src/features/extratech_oval/events/presentation/widgets/event_banner_slider.dart';
+import 'package:ems/src/features/extratech_oval/events/presentation/widgets/event_category_tabs.dart';
+import 'package:ems/src/features/extratech_oval/events/presentation/widgets/event_card.dart';
+import 'package:ems/src/features/extratech_oval/events/presentation/widgets/event_shimmer_loading.dart';
 
 class EventsScreen extends StatefulWidget {
   const EventsScreen({Key? key}) : super(key: key);

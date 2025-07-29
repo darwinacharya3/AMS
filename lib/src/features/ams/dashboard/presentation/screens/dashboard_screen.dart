@@ -2,17 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
-import 'package:ems/src/features/ams/presentation/widgets/custom_widgets/custom_app_bar.dart';
-import 'package:ems/src/features/ams/presentation/widgets/custom_widgets/dashboard_drawer.dart';
-import 'package:ems/src/features/ams/presentation/widgets/custom_widgets/custom_navigation.dart';
+import 'package:ems/src/core/widgets/custom_widgets_ams/custom_app_bar.dart';
+import 'package:ems/src/core/widgets/custom_widgets_ams/dashboard_drawer.dart';
+import 'package:ems/src/core/widgets/custom_widgets_ams/custom_navigation.dart';
 import 'package:ems/models/user_detail.dart';
 import 'package:ems/models/location_model.dart';
 import 'package:ems/services/secure_storage_service.dart';
-import 'package:ems/src/features/ams/presentation/widgets/dashboard_widgets/profile_information_widget.dart';
-import 'package:ems/src/features/ams/presentation/widgets/dashboard_widgets/resident_information_widget.dart';
-import 'package:ems/src/features/ams/presentation/widgets/dashboard_widgets/emergency_contact_widget.dart';
-import 'package:ems/src/features/ams/presentation/widgets/dashboard_widgets/passport_copies_widget.dart';
-import 'package:ems/src/features/ams/presentation/widgets/dashboard_widgets/terms_and_condition_widget.dart';
+import 'package:ems/src/features/ams/dashboard/presentation/widgets/dashboard/profile_information_widget.dart';
+import 'package:ems/src/features/ams/dashboard/presentation/widgets/dashboard/resident_information_widget.dart';
+import 'package:ems/src/features/ams/dashboard/presentation/widgets/dashboard/emergency_contact_widget.dart';
+import 'package:ems/src/features/ams/dashboard/presentation/widgets/dashboard/passport_copies_widget.dart';
+import 'package:ems/src/features/ams/dashboard/presentation/widgets/dashboard/terms_and_condition_widget.dart';
 
 class DashboardScreen extends StatefulWidget {
   // Add parameter to accept initial user data from login

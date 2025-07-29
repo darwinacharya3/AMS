@@ -8,14 +8,14 @@ import 'package:ems/services/secure_storage_service.dart';
 // import 'package:ems/screens/AMS/home/attendance_screen.dart';
 // import 'package:ems/screens/AMS/home/career_screen.dart';
 // import 'package:ems/screens/AMS/home/quiz_screen.dart';
-import 'package:ems/src/features/ams/presentation/screens/membership_card/membership_card_screen.dart';
+import 'package:ems/src/features/ams/membership_card/presentation/screens/membership_card_screen.dart';
 // import 'package:ems/screens/AMS/material/material_screen.dart';
 // import 'package:ems/screens/AMS/zoom_link/zoom_link_screen.dart';
 // import 'package:ems/screens/AMS/tickets/all_tickets_screen.dart';
 // import 'package:ems/screens/AMS/tickets/completed_tickets_screen.dart';
 // import 'package:ems/screens/AMS/tickets/create_ticket_screen.dart';
 // import 'package:ems/screens/AMS/enrollment/enrollment_screen.dart';
-import 'package:ems/src/features/ams/presentation/screens/home/dashboard_screen.dart';
+import 'package:ems/src/features/ams/dashboard/presentation/screens/dashboard_screen.dart';
 
 class CustomNavigation {
   static void navigateToScreen(String item, BuildContext context) {

@@ -4,10 +4,10 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:ems/core/app_colors.dart';
 import 'package:ems/core/responsive/responsive_design.dart';
 import 'package:ems/services/Extratech_oval/user_details_services.dart';
-import 'package:ems/src/features/extratech_oval/presentation/widgets/home/home_widget.dart';
-import 'package:ems/src/features/extratech_oval/presentation/widgets/home/dashboard_drawer.dart';
-import 'package:ems/src/features/extratech_oval/presentation/screens/membership/membership_card_oval_screen.dart';
-import 'package:ems/src/features/extratech_oval/presentation/screens/events/events_screen.dart';
+import 'package:ems/src/features/extratech_oval/home/presentation/widgets/home_widget.dart';
+import 'package:ems/src/features/extratech_oval/home/presentation/widgets/dashboard_drawer.dart';
+import 'package:ems/src/features/extratech_oval/membership/presentation/screens/membership_card_oval_screen.dart';
+import 'package:ems/src/features/extratech_oval/events/presentation/screens/events_screen.dart';
 
 /// The home screen for the Extratech Oval application.
 class HomeScreen extends StatefulWidget {

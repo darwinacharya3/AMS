@@ -2,15 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:get/get.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:ems/src/features/ams/presentation/screens/home/dashboard_screen.dart';
-import 'package:ems/src/features/ams/presentation/widgets/custom_widgets/dashboard_drawer.dart';
-import 'package:ems/src/features/ams/presentation/widgets/custom_widgets/custom_app_bar.dart';
-import 'package:ems/src/features/ams/presentation/widgets/custom_widgets/custom_navigation.dart';
+import 'package:ems/src/features/ams/dashboard/presentation/screens/dashboard_screen.dart';
+import 'package:ems/src/core/widgets/custom_widgets_ams/dashboard_drawer.dart';
+import 'package:ems/src/core/widgets/custom_widgets_ams/custom_app_bar.dart';
+import 'package:ems/src/core/widgets/custom_widgets_ams/custom_navigation.dart';
 import 'package:ems/src/features/ams/providers/membership_card_providers.dart';
 
 // Import the widgets
-import 'package:ems/src/features/ams/presentation/widgets/membership_widgets/membership_card_widget.dart';
-import 'package:ems/src/features/ams/presentation/widgets/membership_widgets/membership_form_widget.dart';
+import 'package:ems/src/features/ams/membership_card/presentation/widgets/membership_card_widget.dart';
+import 'package:ems/src/features/ams/membership_card/presentation/widgets/membership_form_widget.dart';
 
 class MembershipCardScreen extends ConsumerWidget {
   const MembershipCardScreen({super.key});
