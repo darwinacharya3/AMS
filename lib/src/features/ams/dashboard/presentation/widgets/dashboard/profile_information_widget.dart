@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:ems/models/user_detail.dart';
 import 'package:ems/models/location_model.dart';
-import 'package:ems/src/features/ams/presentation/screens/home/edit_profile_information.dart';
+import 'package:ems/src/features/ams/dashboard/presentation/screens/edit_profile_information.dart';
 
 class ProfileInformationWidget extends StatelessWidget {
   final UserDetail userDetail;

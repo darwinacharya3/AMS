@@ -1,4 +1,4 @@
-import 'package:ems/src/features/ams/presentation/screens/home/dashboard_screen.dart';
+import 'package:ems/src/features/ams/dashboard/presentation/screens/dashboard_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 

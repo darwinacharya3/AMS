@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:ems/core/app_colors.dart';
+import 'package:ems/src/core/constants/app_colors.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
-import 'package:ems/services/secure_storage_service.dart';
-import 'package:ems/src/features/ams/presentation/screens/home/dashboard_screen.dart';
-import 'package:ems/src/features/ams/presentation/widgets/login/login_widget.dart';
+import 'package:ems/src/core/services/secure_storage_service.dart';
+import 'package:ems/src/features/ams/dashboard/presentation/screens/dashboard_screen.dart';
+import 'package:ems/src/features/ams/login/presentation/widgets/login_widget.dart';
 
 class AmsScreen extends StatefulWidget {
   const AmsScreen({Key? key}) : super(key: key);

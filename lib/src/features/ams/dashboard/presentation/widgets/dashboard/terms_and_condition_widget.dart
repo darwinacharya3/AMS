@@ -4,7 +4,7 @@ import 'package:ems/models/user_detail.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:flutter_html/flutter_html.dart';
-import 'package:ems/services/secure_storage_service.dart';
+import 'package:ems/src/core/services/secure_storage_service.dart';
 
 class TermsAndConditionWidget extends StatefulWidget {
   final UserDetail? userDetail;

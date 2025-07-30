@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'app_colors.dart';
+import '../src/core/constants/app_colors.dart';
 
 class AppTextStyles {
   // Updated styles to match Figma dimensions
