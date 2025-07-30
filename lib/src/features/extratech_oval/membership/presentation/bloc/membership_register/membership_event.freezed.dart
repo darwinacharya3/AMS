@@ -80,6 +80,7 @@ extension MembershipEventPatterns on MembershipEvent {
     TResult Function(ResetForm value)? resetForm,
     TResult Function(NextStep value)? nextStep,
     TResult Function(PreviousStep value)? previousStep,
+    TResult Function(ResetSuccessState value)? resetSuccessState,
     TResult Function(ClearError value)? clearError,
     required TResult orElse(),
   }) {
@@ -143,6 +144,8 @@ extension MembershipEventPatterns on MembershipEvent {
         return nextStep(_that);
       case PreviousStep() when previousStep != null:
         return previousStep(_that);
+      case ResetSuccessState() when resetSuccessState != null:
+        return resetSuccessState(_that);
       case ClearError() when clearError != null:
         return clearError(_that);
       case _:
@@ -198,6 +201,7 @@ extension MembershipEventPatterns on MembershipEvent {
     required TResult Function(ResetForm value) resetForm,
     required TResult Function(NextStep value) nextStep,
     required TResult Function(PreviousStep value) previousStep,
+    required TResult Function(ResetSuccessState value) resetSuccessState,
     required TResult Function(ClearError value) clearError,
   }) {
     final _that = this;
@@ -260,6 +264,8 @@ extension MembershipEventPatterns on MembershipEvent {
         return nextStep(_that);
       case PreviousStep():
         return previousStep(_that);
+      case ResetSuccessState():
+        return resetSuccessState(_that);
       case ClearError():
         return clearError(_that);
       case _:
@@ -310,6 +316,7 @@ extension MembershipEventPatterns on MembershipEvent {
     TResult? Function(ResetForm value)? resetForm,
     TResult? Function(NextStep value)? nextStep,
     TResult? Function(PreviousStep value)? previousStep,
+    TResult? Function(ResetSuccessState value)? resetSuccessState,
     TResult? Function(ClearError value)? clearError,
   }) {
     final _that = this;
@@ -372,6 +379,8 @@ extension MembershipEventPatterns on MembershipEvent {
         return nextStep(_that);
       case PreviousStep() when previousStep != null:
         return previousStep(_that);
+      case ResetSuccessState() when resetSuccessState != null:
+        return resetSuccessState(_that);
       case ClearError() when clearError != null:
         return clearError(_that);
       case _:
@@ -422,6 +431,7 @@ extension MembershipEventPatterns on MembershipEvent {
     TResult Function()? resetForm,
     TResult Function()? nextStep,
     TResult Function()? previousStep,
+    TResult Function()? resetSuccessState,
     TResult Function()? clearError,
     required TResult orElse(),
   }) {
@@ -485,6 +495,8 @@ extension MembershipEventPatterns on MembershipEvent {
         return nextStep();
       case PreviousStep() when previousStep != null:
         return previousStep();
+      case ResetSuccessState() when resetSuccessState != null:
+        return resetSuccessState();
       case ClearError() when clearError != null:
         return clearError();
       case _:
@@ -536,6 +548,7 @@ extension MembershipEventPatterns on MembershipEvent {
     required TResult Function() resetForm,
     required TResult Function() nextStep,
     required TResult Function() previousStep,
+    required TResult Function() resetSuccessState,
     required TResult Function() clearError,
   }) {
     final _that = this;
@@ -598,6 +611,8 @@ extension MembershipEventPatterns on MembershipEvent {
         return nextStep();
       case PreviousStep():
         return previousStep();
+      case ResetSuccessState():
+        return resetSuccessState();
       case ClearError():
         return clearError();
       case _:
@@ -648,6 +663,7 @@ extension MembershipEventPatterns on MembershipEvent {
     TResult? Function()? resetForm,
     TResult? Function()? nextStep,
     TResult? Function()? previousStep,
+    TResult? Function()? resetSuccessState,
     TResult? Function()? clearError,
   }) {
     final _that = this;
@@ -710,6 +726,8 @@ extension MembershipEventPatterns on MembershipEvent {
         return nextStep();
       case PreviousStep() when previousStep != null:
         return previousStep();
+      case ResetSuccessState() when resetSuccessState != null:
+        return resetSuccessState();
       case ClearError() when clearError != null:
         return clearError();
       case _:
@@ -2051,6 +2069,26 @@ class PreviousStep implements MembershipEvent {
   @override
   String toString() {
     return 'MembershipEvent.previousStep()';
+  }
+}
+
+/// @nodoc
+
+class ResetSuccessState implements MembershipEvent {
+  const ResetSuccessState();
+
+  @override
+  bool operator ==(Object other) {
+    return identical(this, other) ||
+        (other.runtimeType == runtimeType && other is ResetSuccessState);
+  }
+
+  @override
+  int get hashCode => runtimeType.hashCode;
+
+  @override
+  String toString() {
+    return 'MembershipEvent.resetSuccessState()';
   }
 }
 

@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
-import 'package:ems/src/features/extratech_oval/membership/presentation/bloc/membership_bloc.dart';
-import 'package:ems/src/features/extratech_oval/membership/presentation/bloc/membership_event.dart';
-import 'package:ems/src/features/extratech_oval/membership/presentation/bloc/membership_state.dart';
+import 'package:ems/src/features/extratech_oval/membership/presentation/bloc/membership_register/membership_bloc.dart';
+import 'package:ems/src/features/extratech_oval/membership/presentation/bloc/membership_register/membership_event.dart';
+import 'package:ems/src/features/extratech_oval/membership/presentation/bloc/membership_register/membership_state.dart';
 
 class MembershipPersonalDetailsBLoC extends StatefulWidget {
   final GlobalKey<FormState> formKey;

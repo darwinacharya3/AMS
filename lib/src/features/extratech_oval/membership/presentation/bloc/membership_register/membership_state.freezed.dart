@@ -19,8 +19,9 @@ mixin _$MembershipState {
   bool get isSubmitting;
   bool get isLoadingMembershipTypes;
   bool get isLoadingCountries;
-  bool get isLoadingStates; // Current step
-  int get currentStep; // Data lists
+  bool
+      get isLoadingStates; // Current step in the form (0 = personal details, 1 = documents)
+  int get currentStep; // Data lists from API
   List<Map<String, dynamic>> get membershipTypes;
   List<Map<String, dynamic>> get countries;
   List<Map<String, dynamic>> get states; // Form data - Personal Details
@@ -32,17 +33,17 @@ mixin _$MembershipState {
   String get dateOfBirth;
   String get address;
   String get paidAmount;
-  String get comments; // Selections
+  String get comments; // Dropdown selections
   int? get selectedMembershipTypeId;
   int? get selectedCountryId;
-  int? get selectedStateId; // Files
+  int? get selectedStateId; // File uploads
   File? get photo;
   File? get paymentSlip;
   File? get citizenshipFront;
-  File? get citizenshipBack; // Status
+  File? get citizenshipBack; // Form validation and status
   bool get isFormValid;
   bool get isSubmissionSuccessful;
-  String? get errorMessage; // Validation errors
+  String? get errorMessage; // Field-specific validation errors
   String? get firstNameError;
   String? get lastNameError;
   String? get emailError;
@@ -876,13 +877,13 @@ class _MembershipState implements MembershipState {
   @override
   @JsonKey()
   final bool isLoadingStates;
-// Current step
+// Current step in the form (0 = personal details, 1 = documents)
   @override
   @JsonKey()
   final int currentStep;
-// Data lists
+// Data lists from API
   final List<Map<String, dynamic>> _membershipTypes;
-// Data lists
+// Data lists from API
   @override
   @JsonKey()
   List<Map<String, dynamic>> get membershipTypes {
@@ -937,14 +938,14 @@ class _MembershipState implements MembershipState {
   @override
   @JsonKey()
   final String comments;
-// Selections
+// Dropdown selections
   @override
   final int? selectedMembershipTypeId;
   @override
   final int? selectedCountryId;
   @override
   final int? selectedStateId;
-// Files
+// File uploads
   @override
   final File? photo;
   @override
@@ -953,7 +954,7 @@ class _MembershipState implements MembershipState {
   final File? citizenshipFront;
   @override
   final File? citizenshipBack;
-// Status
+// Form validation and status
   @override
   @JsonKey()
   final bool isFormValid;
@@ -962,7 +963,7 @@ class _MembershipState implements MembershipState {
   final bool isSubmissionSuccessful;
   @override
   final String? errorMessage;
-// Validation errors
+// Field-specific validation errors
   @override
   final String? firstNameError;
   @override

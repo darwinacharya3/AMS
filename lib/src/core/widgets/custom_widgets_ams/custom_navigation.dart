@@ -4,7 +4,7 @@ import 'package:get/get.dart';
 import 'dart:async';
 import 'dart:io';
 import 'package:webview_flutter/webview_flutter.dart';
-import 'package:ems/services/secure_storage_service.dart';
+import 'package:ems/src/core/services/secure_storage_service.dart';
 // import 'package:ems/screens/AMS/home/attendance_screen.dart';
 // import 'package:ems/screens/AMS/home/career_screen.dart';
 // import 'package:ems/screens/AMS/home/quiz_screen.dart';

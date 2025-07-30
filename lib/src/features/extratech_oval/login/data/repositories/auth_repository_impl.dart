@@ -8,7 +8,7 @@ import '../../domain/failures/auth_failures.dart';
 import '../../domain/repositories/auth_repository.dart';
 import '../datasources/auth_remote_datasource.dart';
 import '../models/login_request_model.dart';
-import 'package:ems/services/secure_storage_service.dart';
+import 'package:ems/src/core/services/secure_storage_service.dart';
 
 class AuthRepositoryImpl implements AuthRepository {
   final AuthRemoteDataSource remoteDataSource;

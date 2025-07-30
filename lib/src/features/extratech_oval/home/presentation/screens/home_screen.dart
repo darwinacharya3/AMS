@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:ems/core/app_colors.dart';
+import 'package:ems/src/core/constants/app_colors.dart';
 import 'package:ems/core/responsive/responsive_design.dart';
 import 'package:ems/services/Extratech_oval/user_details_services.dart';
 import 'package:ems/src/features/extratech_oval/home/presentation/widgets/home_widget.dart';

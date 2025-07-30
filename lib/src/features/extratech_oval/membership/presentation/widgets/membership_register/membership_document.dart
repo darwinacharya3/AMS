@@ -3,10 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:ems/src/features/extratech_oval/membership/presentation/bloc/membership_bloc.dart';
-import 'package:ems/src/features/extratech_oval/membership/presentation/bloc/membership_event.dart';
-import 'package:ems/src/features/extratech_oval/membership/presentation/bloc/membership_state.dart';
-import 'package:ems/src/features/extratech_oval/login/presentation/screens/login_screen.dart';
+import 'package:ems/src/features/extratech_oval/membership/presentation/bloc/membership_register/membership_bloc.dart';
+import 'package:ems/src/features/extratech_oval/membership/presentation/bloc/membership_register/membership_event.dart';
+import 'package:ems/src/features/extratech_oval/membership/presentation/bloc/membership_register/membership_state.dart';
 
 class MembershipDocumentsBLoC extends StatefulWidget {
   final VoidCallback onPrevious;
@@ -27,9 +26,11 @@ class _MembershipDocumentsBLoCState extends State<MembershipDocumentsBLoC> {
   Widget build(BuildContext context) {
     return BlocConsumer<MembershipBloc, MembershipState>(
       listener: (context, state) {
-        // Handle submission success
+        // Handle submission success - Show dialog immediately when state changes
         if (state.isSubmissionSuccessful) {
-          _showSuccessDialog();
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            _showSuccessDialog(context);
+          });
         }
       },
       builder: (context, state) {
@@ -196,12 +197,14 @@ class _MembershipDocumentsBLoCState extends State<MembershipDocumentsBLoC> {
         }
       }
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Error picking image: ${e.toString()}'),
-          backgroundColor: Colors.red,
-        ),
-      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error picking image: ${e.toString()}'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
     }
   }
 
@@ -429,17 +432,17 @@ class _MembershipDocumentsBLoCState extends State<MembershipDocumentsBLoC> {
     context.read<MembershipBloc>().add(const MembershipEvent.submitForm());
   }
 
-  // Show success dialog
-  void _showSuccessDialog() {
+  // Show success dialog with proper navigation handling
+  void _showSuccessDialog(BuildContext blocContext) {
     showDialog(
-      context: context,
+      context: blocContext,
       barrierDismissible: false,
-      builder: (context) => _buildRegistrationSuccessDialog(),
+      builder: (dialogContext) => _buildRegistrationSuccessDialog(blocContext),
     );
   }
 
-  // Professional success dialog
-  Widget _buildRegistrationSuccessDialog() {
+  // Professional success dialog with fixed navigation
+  Widget _buildRegistrationSuccessDialog(BuildContext blocContext) {
     return AlertDialog(
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
@@ -491,17 +494,26 @@ class _MembershipDocumentsBLoCState extends State<MembershipDocumentsBLoC> {
             
             const SizedBox(height: 32),
             
-            // OK button
+            // OK button with proper navigation
             SizedBox(
               width: double.infinity,
               height: 50,
               child: ElevatedButton(
                 onPressed: () {
-                  Navigator.of(context).pop(); // Close dialog
-                  Navigator.pushReplacement(
-                    context,
-                    MaterialPageRoute(builder: (context) => const ExtratechOvalScreen()),
-                  );
+                  // First, reset only the success state in BLoC (don't reset entire form)
+                  blocContext.read<MembershipBloc>().add(const MembershipEvent.resetSuccessState());
+                  
+                  // Close the dialog
+                  Navigator.of(context).pop();
+                  
+                  // Navigate back to home screen
+                  Navigator.of(blocContext).popUntil((route) => route.isFirst);
+                  
+                  // Alternative: If you want to navigate to a specific screen:
+                  // Navigator.of(blocContext).pushAndRemoveUntil(
+                  //   MaterialPageRoute(builder: (context) => const ExtratechOvalScreen()),
+                  //   (route) => false,
+                  // );
                 },
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF205EB5),
@@ -614,7 +626,6 @@ class _MembershipDocumentsBLoCState extends State<MembershipDocumentsBLoC> {
     );
   }
 }
-
 
 
 

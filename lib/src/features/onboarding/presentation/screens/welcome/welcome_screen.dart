@@ -1,7 +1,7 @@
 // File: lib/src/features/onboarding/presentation/screens/welcome/welcome_screen.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:ems/core/app_colors.dart';
+import 'package:ems/src/core/constants/app_colors.dart';
 import 'package:ems/core/app_text_styles.dart';
 import 'package:ems/src/features/ams/login/presentation/screens/login_screen.dart';
 import 'package:ems/src/features/extratech_oval/login/presentation/screens/login_screen.dart';

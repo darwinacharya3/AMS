@@ -3,7 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ems/models/edit_user_details.dart';
 import 'package:ems/services/edit_profile_service.dart';
-import 'package:ems/services/secure_storage_service.dart';
+import 'package:ems/src/core/services/secure_storage_service.dart';
 
 /// Profile state notifier to manage the user profile data
 class EditProfileNotifier extends StateNotifier<AsyncValue<EditUserDetail?>> {

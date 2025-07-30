@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:ems/services/Extratech_oval/membership_card_oval_services.dart';
-import 'package:ems/services/secure_storage_service.dart';
+import 'package:ems/src/core/services/secure_storage_service.dart';
 import 'membership_event.dart';
 import 'membership_state.dart';
 import 'package:bloc/src/bloc.dart';
@@ -49,6 +49,7 @@ class MembershipBloc extends Bloc<MembershipEvent, MembershipState> {
     on<PreviousStep>(_onPreviousStep);
     on<SubmitForm>(_onSubmitForm);
     on<ResetForm>(_onResetForm);
+    on<ResetSuccessState>(_onResetSuccessState);
     on<ClearError>(_onClearError);
   }
 
@@ -353,9 +354,6 @@ class MembershipBloc extends Bloc<MembershipEvent, MembershipState> {
           isSubmitting: false,
           isSubmissionSuccessful: true,
         ));
-        
-        // Reset form after successful submission
-        add(const ResetForm());
       } else {
         emit(state.copyWith(
           isSubmitting: false,
@@ -372,6 +370,11 @@ class MembershipBloc extends Bloc<MembershipEvent, MembershipState> {
 
   void _onResetForm(ResetForm event, Emitter<MembershipState> emit) {
     emit(const MembershipState());
+  }
+
+  // NEW: Reset success state handler
+  void _onResetSuccessState(ResetSuccessState event, Emitter<MembershipState> emit) {
+    emit(state.copyWith(isSubmissionSuccessful: false));
   }
 
   void _onClearError(ClearError event, Emitter<MembershipState> emit) {

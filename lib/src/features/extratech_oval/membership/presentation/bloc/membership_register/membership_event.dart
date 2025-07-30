@@ -48,6 +48,9 @@ class MembershipEvent with _$MembershipEvent {
   const factory MembershipEvent.nextStep() = NextStep;
   const factory MembershipEvent.previousStep() = PreviousStep;
   
+  // Success state management
+  const factory MembershipEvent.resetSuccessState() = ResetSuccessState;
+  
   // Error handling
   const factory MembershipEvent.clearError() = ClearError;
 }

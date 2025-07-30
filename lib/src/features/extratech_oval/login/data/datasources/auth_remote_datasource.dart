@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 import '../models/login_request_model.dart';
 import '../models/login_response_model.dart';
 import '../../domain/failures/auth_failures.dart';
-import 'package:ems/services/secure_storage_service.dart';
+import 'package:ems/src/core/services/secure_storage_service.dart';
 
 abstract class AuthRemoteDataSource {
   Future<LoginResponseModel> login(LoginRequestModel request);

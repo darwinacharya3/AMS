@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:ems/src/core/di/dependency_injection.dart';
-import 'package:ems/src/features/extratech_oval/membership/presentation/bloc/membership_bloc.dart';
-import 'package:ems/src/features/extratech_oval/membership/presentation/bloc/membership_event.dart';
-import 'package:ems/src/features/extratech_oval/membership/presentation/widgets/membership_oval_form_widget.dart';
+import 'package:ems/src/features/extratech_oval/membership/presentation/bloc/membership_register/membership_bloc.dart';
+import 'package:ems/src/features/extratech_oval/membership/presentation/bloc/membership_register/membership_event.dart';
+import 'package:ems/src/features/extratech_oval/membership/presentation/widgets/membership_register/membership_oval_form_widget.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});

@@ -3,7 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ems/services/Extratech_oval/membership_card_oval_services.dart';
-import 'package:ems/services/secure_storage_service.dart';
+import 'package:ems/src/core/services/secure_storage_service.dart';
 
 // Provider for membership types with better error handling
 final generalMembershipTypesProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {

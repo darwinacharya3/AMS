@@ -7,7 +7,7 @@ import 'package:ems/src/core/widgets/custom_widgets_ams/dashboard_drawer.dart';
 import 'package:ems/src/core/widgets/custom_widgets_ams/custom_navigation.dart';
 import 'package:ems/models/user_detail.dart';
 import 'package:ems/models/location_model.dart';
-import 'package:ems/services/secure_storage_service.dart';
+import 'package:ems/src/core/services/secure_storage_service.dart';
 import 'package:ems/src/features/ams/dashboard/presentation/widgets/dashboard/profile_information_widget.dart';
 import 'package:ems/src/features/ams/dashboard/presentation/widgets/dashboard/resident_information_widget.dart';
 import 'package:ems/src/features/ams/dashboard/presentation/widgets/dashboard/emergency_contact_widget.dart';

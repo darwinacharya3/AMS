@@ -11,7 +11,7 @@ import 'package:ems/src/features/onboarding/domain/repositories/events_repositor
 // Import AuthBloc
 import 'package:ems/src/features/extratech_oval/login/presentation/bloc/auth/auth_bloc.dart';
 
-import 'package:ems/core/app_colors.dart';
+import 'package:ems/src/core/constants/app_colors.dart';
 import 'package:ems/src/features/onboarding/presentation/screens/welcome/welcome_screen.dart';
 
 void main() async {

@@ -3,7 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:ems/core/app_colors.dart';
+import 'package:ems/src/core/constants/app_colors.dart';
 import 'package:ems/src/features/extratech_oval/login/presentation/screens/register_screen.dart';
 import 'package:ems/src/features/extratech_oval/home/presentation/screens/home_screen.dart';
 import 'package:ems/src/features/extratech_oval/login/presentation/widgets/login_widget.dart';
